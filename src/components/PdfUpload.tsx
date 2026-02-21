@@ -1,13 +1,16 @@
 import { useCallback, useState } from "react";
 import { Upload, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Progress } from "./ui/progress";
 
 interface PdfUploadProps {
   onFileSelected: (file: File) => void;
   isProcessing: boolean;
+  progressPercent: number;
+  progressLabel: string;
 }
 
-export function PdfUpload({ onFileSelected, isProcessing }: PdfUploadProps) {
+export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progressLabel }: PdfUploadProps) {
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -49,7 +52,7 @@ export function PdfUpload({ onFileSelected, isProcessing }: PdfUploadProps) {
           border-2 border-dashed rounded-lg cursor-pointer
           transition-colors duration-200
           ${dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/50"}
-          ${isProcessing ? "pointer-events-none opacity-60" : ""}
+          ${isProcessing ? "pointer-events-none" : ""}
         `}
       >
         <input
@@ -70,10 +73,13 @@ export function PdfUpload({ onFileSelected, isProcessing }: PdfUploadProps) {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              className="flex flex-col items-center gap-3"
+              className="flex flex-col items-center gap-4 w-full"
             >
-              <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-muted-foreground">Karteikarten werden erstellt…</p>
+              <FileText className="w-10 h-10 text-primary" />
+              <div className="w-full max-w-xs space-y-2">
+                <Progress value={progressPercent} className="h-2" />
+                <p className="text-sm text-muted-foreground text-center">{progressLabel}</p>
+              </div>
             </motion.div>
           ) : (
             <motion.div

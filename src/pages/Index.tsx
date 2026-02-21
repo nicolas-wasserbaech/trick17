@@ -1,12 +1,73 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import { PdfUpload } from "@/components/PdfUpload";
+import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
+import { extractTextFromPDF } from "@/lib/pdf-parser";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { BookOpen } from "lucide-react";
 
 const Index = () => {
+  const [cards, setCards] = useState<Card[] | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const { toast } = useToast();
+
+  const handleFile = async (file: File) => {
+    setIsProcessing(true);
+    try {
+      const text = await extractTextFromPDF(file);
+
+      if (!text.trim()) {
+        toast({ title: "Fehler", description: "Die PDF enthält keinen extrahierbaren Text.", variant: "destructive" });
+        setIsProcessing(false);
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke("generate-flashcards", {
+        body: { text },
+      });
+
+      if (error) throw error;
+
+      if (data?.cards && Array.isArray(data.cards)) {
+        setCards(data.cards);
+      } else {
+        throw new Error("Ungültiges Antwortformat");
+      }
+    } catch (e: any) {
+      console.error(e);
+      toast({
+        title: "Fehler",
+        description: e.message || "Karteikarten konnten nicht erstellt werden.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleReset = () => {
+    setCards(null);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
+      <div className="mb-8 text-center">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary/10 mb-4">
+          <BookOpen className="w-7 h-7 text-primary" />
+        </div>
+        <h1 className="text-3xl font-display font-bold text-foreground">
+          Karteikarten Generator
+        </h1>
+        <p className="text-muted-foreground mt-2 max-w-md mx-auto">
+          Lade deine Vorlesungsfolien als PDF hoch und erhalte sofort ein Karteikartenset zum Lernen.
+        </p>
       </div>
+
+      {cards ? (
+        <FlashcardDeck cards={cards} onReset={handleReset} />
+      ) : (
+        <PdfUpload onFileSelected={handleFile} isProcessing={isProcessing} />
+      )}
     </div>
   );
 };

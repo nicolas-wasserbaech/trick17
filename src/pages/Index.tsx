@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PdfUpload } from "@/components/PdfUpload";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
+import { extractTextFromPDF, PdfExtractionProgress } from "@/lib/pdf-parser";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BookOpen } from "lucide-react";
@@ -9,12 +9,26 @@ import { BookOpen } from "lucide-react";
 const Index = () => {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [progressPercent, setProgressPercent] = useState(0);
+  const [progressLabel, setProgressLabel] = useState("");
   const { toast } = useToast();
 
   const handleFile = async (file: File) => {
     setIsProcessing(true);
+    setProgressPercent(0);
+    setProgressLabel("PDF wird gelesen…");
+
     try {
-      const text = await extractTextFromPDF(file);
+      const text = await extractTextFromPDF(file, (p: PdfExtractionProgress) => {
+        if (p.phase === "reading") {
+          setProgressPercent(5);
+          setProgressLabel("PDF wird gelesen…");
+        } else if (p.phase === "extracting") {
+          const pct = 5 + Math.round((p.current / p.total) * 45);
+          setProgressPercent(pct);
+          setProgressLabel(`Folie ${p.current} von ${p.total} wird extrahiert…`);
+        }
+      });
 
       if (!text.trim()) {
         toast({ title: "Fehler", description: "Die PDF enthält keinen extrahierbaren Text.", variant: "destructive" });
@@ -22,13 +36,20 @@ const Index = () => {
         return;
       }
 
+      setProgressPercent(55);
+      setProgressLabel("KI erstellt Karteikarten…");
+
       const { data, error } = await supabase.functions.invoke("generate-flashcards", {
         body: { text },
       });
 
+      setProgressPercent(95);
+      setProgressLabel("Karteikarten werden geladen…");
+
       if (error) throw error;
 
       if (data?.cards && Array.isArray(data.cards)) {
+        setProgressPercent(100);
         setCards(data.cards);
       } else {
         throw new Error("Ungültiges Antwortformat");
@@ -47,6 +68,7 @@ const Index = () => {
 
   const handleReset = () => {
     setCards(null);
+    setProgressPercent(0);
   };
 
   return (
@@ -66,7 +88,12 @@ const Index = () => {
       {cards ? (
         <FlashcardDeck cards={cards} onReset={handleReset} />
       ) : (
-        <PdfUpload onFileSelected={handleFile} isProcessing={isProcessing} />
+        <PdfUpload
+          onFileSelected={handleFile}
+          isProcessing={isProcessing}
+          progressPercent={progressPercent}
+          progressLabel={progressLabel}
+        />
       )}
     </div>
   );

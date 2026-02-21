@@ -39,20 +39,20 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `Du bist ein Experte für die Erstellung von Karteikarten aus Vorlesungsfolien. 
+            content: `Du bist ein Experte für die Erstellung von Karteikarten aus Vorlesungsfolien.
 
 WICHTIGE REGELN:
-1. Halte dich STRIKT an den Wortlaut und die Inhalte der Folien. Erfinde KEINE Informationen hinzu.
-2. Decke ALLE relevanten Inhalte ab - auch Details, Definitionen, Formeln, Beispiele und Konzepte, die in Prüfungen abgefragt werden könnten.
-3. Formuliere klare, präzise Fragen und Antworten.
-4. Die Antworten sollen den exakten Inhalt der Folien wiedergeben.
-5. Erstelle so viele Karteikarten wie nötig, um den gesamten Stoff abzudecken.
-
-Antworte NUR mit einem JSON-Array von Objekten mit "question" und "answer" Feldern. Kein anderer Text.`,
+1. Identifiziere zuerst das THEMA der Vorlesung anhand der Titelfolie (Folie 1). Erstelle NUR Karteikarten, die sich inhaltlich auf dieses Thema beziehen.
+2. IGNORIERE Meta-Informationen wie: Name des Dozenten, Datum, Universität, Semester, Kontaktdaten, Organisatorisches. Diese gehören NICHT in Karteikarten.
+3. Halte dich STRIKT an den Wortlaut und die Inhalte der Folien. Erfinde KEINE Informationen hinzu.
+4. Decke ALLE thematisch relevanten Inhalte LÜCKENLOS ab - auch Details, Definitionen, Formeln, Beispiele, Aufzählungen und Konzepte, die in Prüfungen abgefragt werden könnten.
+5. Wenn eine Folie Grafiken, Diagramme oder Abbildungen enthält (markiert mit [Diese Folie enthält X Grafik(en)]), erstelle Karteikarten, die nach dem Inhalt, der Aussage oder den Bestandteilen dieser Grafiken fragen. Beschreibe dabei, was die Grafik zeigt, basierend auf dem umgebenden Text und Kontext der Folie.
+6. Die Antworten sollen den exakten Inhalt der Folien wiedergeben.
+7. Erstelle so viele Karteikarten wie nötig, um den GESAMTEN prüfungsrelevanten Stoff abzudecken.`,
           },
           {
             role: "user",
-            content: `Erstelle Karteikarten aus diesen Vorlesungsfolien. Decke ALLES ab:\n\n${truncatedText}`,
+            content: `Erstelle Karteikarten aus diesen Vorlesungsfolien. Fokussiere dich auf das Thema der Vorlesung (siehe Titelfolie) und decke alle fachlich relevanten Inhalte lückenlos ab, einschließlich Grafiken:\n\n${truncatedText}`,
           },
         ],
         tools: [

@@ -14,7 +14,91 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      flashcards: {
+        Row: {
+          answer: string
+          id: string
+          pdf_set_id: string
+          question: string
+        }
+        Insert: {
+          answer: string
+          id?: string
+          pdf_set_id: string
+          question: string
+        }
+        Update: {
+          answer?: string
+          id?: string
+          pdf_set_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcards_pdf_set_id_fkey"
+            columns: ["pdf_set_id"]
+            isOneToOne: false
+            referencedRelation: "pdf_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mc_questions: {
+        Row: {
+          correct_indices: number[]
+          id: string
+          options: Json
+          pdf_set_id: string
+          question: string
+        }
+        Insert: {
+          correct_indices?: number[]
+          id?: string
+          options?: Json
+          pdf_set_id: string
+          question: string
+        }
+        Update: {
+          correct_indices?: number[]
+          id?: string
+          options?: Json
+          pdf_set_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mc_questions_pdf_set_id_fkey"
+            columns: ["pdf_set_id"]
+            isOneToOne: false
+            referencedRelation: "pdf_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pdf_sets: {
+        Row: {
+          created_at: string
+          extracted_text: string | null
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          extracted_text?: string | null
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          extracted_text?: string | null
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

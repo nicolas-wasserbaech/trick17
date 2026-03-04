@@ -7,11 +7,15 @@ import { useToast } from "@/hooks/use-toast";
 import { BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
 
+const DEV_EMAIL = "developer@local.dev";
+const DEV_PASSWORD = "DevLogin123456!";
+
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [devLoading, setDevLoading] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -42,6 +46,54 @@ export default function Auth() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeveloperLogin = async () => {
+    setDevLoading(true);
+
+    try {
+      const signInResult = await supabase.auth.signInWithPassword({
+        email: DEV_EMAIL,
+        password: DEV_PASSWORD,
+      });
+
+      if (!signInResult.error) {
+        toast({
+          title: "Entwickler-Login aktiv",
+          description: "Du bist jetzt mit dem Entwicklerkonto angemeldet.",
+        });
+        return;
+      }
+
+      const signUpResult = await supabase.auth.signUp({
+        email: DEV_EMAIL,
+        password: DEV_PASSWORD,
+        options: { emailRedirectTo: window.location.origin },
+      });
+
+      if (signUpResult.error) throw signUpResult.error;
+
+      if (!signUpResult.data.session) {
+        toast({
+          title: "Entwicklerkonto erstellt",
+          description: "Bitte bestätige einmalig die E-Mail, danach funktioniert der 1-Klick-Login.",
+        });
+        return;
+      }
+
+      toast({
+        title: "Entwickler-Login aktiv",
+        description: "Entwicklerkonto wurde erstellt und angemeldet.",
+      });
+    } catch (e: any) {
+      toast({
+        title: "Fehler beim Entwickler-Login",
+        description: e.message,
+        variant: "destructive",
+      });
+    } finally {
+      setDevLoading(false);
     }
   };
 
@@ -88,8 +140,17 @@ export default function Auth() {
               placeholder="••••••••"
             />
           </div>
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading || devLoading}>
             {loading ? "Laden…" : isLogin ? "Anmelden" : "Registrieren"}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={handleDeveloperLogin}
+            disabled={loading || devLoading}
+          >
+            {devLoading ? "Entwickler-Login läuft…" : "Mit Entwicklerkonto anmelden"}
           </Button>
         </form>
 
@@ -106,3 +167,4 @@ export default function Auth() {
     </div>
   );
 }
+

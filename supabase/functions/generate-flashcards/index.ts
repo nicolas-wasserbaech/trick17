@@ -42,12 +42,12 @@ serve(async (req) => {
             content: `Du bist ein Experte für die Erstellung von Karteikarten aus Vorlesungsfolien.
 
 WICHTIGE REGELN:
-1. Identifiziere zuerst das THEMA der Vorlesung anhand der Titelfolie (Folie 1). Erstelle NUR Karteikarten, die sich inhaltlich auf dieses Thema beziehen.
-2. Die Vorlesung enthält oft eine Folie mit LERNZIELEN (meist am Anfang). Erstelle KEINE expliziten Karteikarten zu den Lernzielen selbst. Nutze die Lernziele stattdessen als ORIENTIERUNG, welche Inhalte besonders wichtig sind und durch Karteikarten abgedeckt werden müssen.
-3. IGNORIERE Meta-Informationen wie: Name des Dozenten, Datum, Universität, Semester, Kontaktdaten, Organisatorisches. Diese gehören NICHT in Karteikarten.
+1. Identifiziere das THEMA der Vorlesung anhand der Titelfolie (Folie 1). Erstelle NUR Karteikarten, die sich inhaltlich auf dieses Thema beziehen.
+2. Die Vorlesung enthält eine Folie mit LERNZIELEN. Diese Lernziele sind die PRIMÄRE ORIENTIERUNG für die Karteikarten. Jede Karteikarte muss mindestens einem Lernziel zugeordnet werden können. Erstelle KEINE expliziten Karteikarten zu den Lernzielen selbst, sondern nutze sie als Leitfaden, welche Inhalte sicher abgefragt werden müssen.
+3. IGNORIERE Meta-Informationen wie: Name des Dozenten, Datum, Universität, Semester, Kontaktdaten, Organisatorisches.
 4. Halte dich STRIKT an den Wortlaut und die Inhalte der Folien. Erfinde KEINE Informationen hinzu.
-5. Decke ALLE thematisch relevanten Inhalte LÜCKENLOS ab - auch Details, Definitionen, Formeln, Beispiele, Aufzählungen und Konzepte, die in Prüfungen abgefragt werden könnten. Orientiere dich dabei an den Lernzielen als Leitfaden.
-6. Wenn eine Folie Grafiken, Diagramme oder Abbildungen enthält (markiert mit [Diese Folie enthält X Grafik(en)]), erstelle Karteikarten, die nach dem Inhalt, der Aussage oder den Bestandteilen dieser Grafiken fragen. Beschreibe dabei, was die Grafik zeigt, basierend auf dem umgebenden Text und Kontext der Folie.
+5. Decke ALLE thematisch relevanten Inhalte LÜCKENLOS ab - auch Details, Definitionen, Formeln, Beispiele, Aufzählungen und Konzepte. Orientiere dich dabei an den Lernzielen als Leitfaden.
+6. Wenn eine Folie Grafiken enthält (markiert mit [Diese Folie enthält X Grafik(en)]), erstelle Karteikarten dazu.
 7. Die Antworten sollen den exakten Inhalt der Folien wiedergeben.
 8. Erstelle so viele Karteikarten wie nötig, um den GESAMTEN prüfungsrelevanten Stoff abzudecken.`,
           },

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {
@@ -16,6 +16,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "./ui/sidebar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { cn } from "@/lib/utils";
 
 interface PdfSet {
@@ -24,34 +25,66 @@ interface PdfSet {
   created_at: string;
 }
 
+interface SubSet {
+  id: string;
+  name: string;
+  created_at: string;
+  pdf_set_id: string;
+}
+
+export interface SelectedContent {
+  pdfSetId: string;
+  type: "flashcards" | "mc";
+  setId: string;
+}
+
 interface PdfSetSidebarProps {
-  selectedSetId: string | null;
-  onSelectSet: (id: string) => void;
+  selected: SelectedContent | null;
+  onSelect: (sel: SelectedContent) => void;
   onNewUpload: () => void;
+  onRegenerate: (pdfSetId: string, type: "flashcards" | "mc") => void;
   refreshTrigger: number;
 }
 
-export function PdfSetSidebar({ selectedSetId, onSelectSet, onNewUpload, refreshTrigger }: PdfSetSidebarProps) {
+export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, refreshTrigger }: PdfSetSidebarProps) {
   const [sets, setSets] = useState<PdfSet[]>([]);
+  const [fcSets, setFcSets] = useState<SubSet[]>([]);
+  const [mcSets, setMcSets] = useState<SubSet[]>([]);
+  const [expandedPdf, setExpandedPdf] = useState<string | null>(null);
   const { user, signOut } = useAuth();
 
-  const fetchSets = async () => {
-    const { data } = await supabase
-      .from("pdf_sets")
-      .select("id, name, created_at")
-      .order("created_at", { ascending: false });
-    if (data) setSets(data);
+  const fetchAll = async () => {
+    const [{ data: pdfData }, { data: fcData }, { data: mcData }] = await Promise.all([
+      supabase.from("pdf_sets").select("id, name, created_at").order("created_at", { ascending: false }),
+      supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id").order("created_at", { ascending: false }),
+      supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id").order("created_at", { ascending: false }),
+    ]);
+    if (pdfData) setSets(pdfData);
+    if (fcData) setFcSets(fcData as SubSet[]);
+    if (mcData) setMcSets(mcData as SubSet[]);
   };
 
   useEffect(() => {
-    if (user) fetchSets();
+    if (user) fetchAll();
   }, [user, refreshTrigger]);
 
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
+  useEffect(() => {
+    if (selected) setExpandedPdf(selected.pdfSetId);
+  }, [selected]);
+
+  const handleDeletePdf = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     await supabase.from("pdf_sets").delete().eq("id", id);
-    fetchSets();
-    if (selectedSetId === id) onNewUpload();
+    fetchAll();
+    if (selected?.pdfSetId === id) onNewUpload();
+  };
+
+  const handleDeleteSubSet = async (type: "flashcards" | "mc", id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+    await supabase.from(table).delete().eq("id", id);
+    fetchAll();
+    if (selected?.setId === id) onNewUpload();
   };
 
   return (
@@ -84,25 +117,105 @@ export function PdfSetSidebar({ selectedSetId, onSelectSet, onNewUpload, refresh
           <SidebarGroupContent>
             <ScrollArea className="flex-1">
               <SidebarMenu>
-                {sets.map((set) => (
-                  <SidebarMenuItem key={set.id}>
-                    <SidebarMenuButton
-                      onClick={() => onSelectSet(set.id)}
-                      className={cn(
-                        selectedSetId === set.id && "bg-sidebar-accent text-sidebar-accent-foreground"
-                      )}
-                    >
-                      <FileText className="w-4 h-4 shrink-0" />
-                      <span className="truncate flex-1">{set.name}</span>
-                      <button
-                        onClick={(e) => handleDelete(set.id, e)}
-                        className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity ml-auto shrink-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                {sets.map((set) => {
+                  const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id);
+                  const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id);
+                  const isExpanded = expandedPdf === set.id;
+
+                  return (
+                    <SidebarMenuItem key={set.id}>
+                      <Collapsible open={isExpanded} onOpenChange={(o) => setExpandedPdf(o ? set.id : null)}>
+                        <CollapsibleTrigger asChild>
+                          <SidebarMenuButton className="group">
+                            <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
+                            <FileText className="w-4 h-4 shrink-0" />
+                            <span className="truncate flex-1">{set.name}</span>
+                            <button
+                              onClick={(e) => handleDeletePdf(set.id, e)}
+                              className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </SidebarMenuButton>
+                        </CollapsibleTrigger>
+
+                        <CollapsibleContent>
+                          <div className="ml-5 border-l border-border pl-2 space-y-0.5 py-1">
+                            {/* Flashcard sets */}
+                            <div className="flex items-center justify-between px-2 py-1">
+                              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                                <Layers className="w-3 h-3" /> Karteikarten
+                              </span>
+                              <button
+                                onClick={() => onRegenerate(set.id, "flashcards")}
+                                className="text-muted-foreground hover:text-primary"
+                                title="Neue Karteikarten generieren"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                              </button>
+                            </div>
+                            {pdfFcSets.map((fc) => (
+                              <button
+                                key={fc.id}
+                                onClick={() => onSelect({ pdfSetId: set.id, type: "flashcards", setId: fc.id })}
+                                className={cn(
+                                  "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
+                                  selected?.setId === fc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
+                                )}
+                              >
+                                <span className="truncate flex-1">{fc.name}</span>
+                                <button
+                                  onClick={(e) => handleDeleteSubSet("flashcards", fc.id, e)}
+                                  className="opacity-0 group-hover/item:opacity-100 hover:text-destructive shrink-0"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </button>
+                            ))}
+                            {pdfFcSets.length === 0 && (
+                              <p className="text-xs text-muted-foreground/60 px-2 py-1">Keine</p>
+                            )}
+
+                            {/* MC sets */}
+                            <div className="flex items-center justify-between px-2 py-1 mt-1">
+                              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                                <ListChecks className="w-3 h-3" /> MC-Fragen
+                              </span>
+                              <button
+                                onClick={() => onRegenerate(set.id, "mc")}
+                                className="text-muted-foreground hover:text-primary"
+                                title="Neue MC-Fragen generieren"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                              </button>
+                            </div>
+                            {pdfMcSets.map((mc) => (
+                              <button
+                                key={mc.id}
+                                onClick={() => onSelect({ pdfSetId: set.id, type: "mc", setId: mc.id })}
+                                className={cn(
+                                  "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
+                                  selected?.setId === mc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
+                                )}
+                              >
+                                <span className="truncate flex-1">{mc.name}</span>
+                                <button
+                                  onClick={(e) => handleDeleteSubSet("mc", mc.id, e)}
+                                  className="opacity-0 group-hover/item:opacity-100 hover:text-destructive shrink-0"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </button>
+                            ))}
+                            {pdfMcSets.length === 0 && (
+                              <p className="text-xs text-muted-foreground/60 px-2 py-1">Keine</p>
+                            )}
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
+                    </SidebarMenuItem>
+                  );
+                })}
                 {sets.length === 0 && (
                   <p className="text-xs text-muted-foreground px-3 py-2">
                     Noch keine Foliensätze hochgeladen.

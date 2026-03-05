@@ -14,28 +14,96 @@ export type Database = {
   }
   public: {
     Tables: {
+      flashcard_sets: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          pdf_set_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          pdf_set_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          pdf_set_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_sets_pdf_set_id_fkey"
+            columns: ["pdf_set_id"]
+            isOneToOne: false
+            referencedRelation: "pdf_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flashcards: {
         Row: {
           answer: string
+          flashcard_set_id: string | null
           id: string
           pdf_set_id: string
           question: string
         }
         Insert: {
           answer: string
+          flashcard_set_id?: string | null
           id?: string
           pdf_set_id: string
           question: string
         }
         Update: {
           answer?: string
+          flashcard_set_id?: string | null
           id?: string
           pdf_set_id?: string
           question?: string
         }
         Relationships: [
           {
+            foreignKeyName: "flashcards_flashcard_set_id_fkey"
+            columns: ["flashcard_set_id"]
+            isOneToOne: false
+            referencedRelation: "flashcard_sets"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "flashcards_pdf_set_id_fkey"
+            columns: ["pdf_set_id"]
+            isOneToOne: false
+            referencedRelation: "pdf_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mc_question_sets: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          pdf_set_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          pdf_set_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          pdf_set_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mc_question_sets_pdf_set_id_fkey"
             columns: ["pdf_set_id"]
             isOneToOne: false
             referencedRelation: "pdf_sets"
@@ -47,6 +115,7 @@ export type Database = {
         Row: {
           correct_indices: number[]
           id: string
+          mc_question_set_id: string | null
           options: Json
           pdf_set_id: string
           question: string
@@ -54,6 +123,7 @@ export type Database = {
         Insert: {
           correct_indices?: number[]
           id?: string
+          mc_question_set_id?: string | null
           options?: Json
           pdf_set_id: string
           question: string
@@ -61,11 +131,19 @@ export type Database = {
         Update: {
           correct_indices?: number[]
           id?: string
+          mc_question_set_id?: string | null
           options?: Json
           pdf_set_id?: string
           question?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "mc_questions_mc_question_set_id_fkey"
+            columns: ["mc_question_set_id"]
+            isOneToOne: false
+            referencedRelation: "mc_question_sets"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "mc_questions_pdf_set_id_fkey"
             columns: ["pdf_set_id"]

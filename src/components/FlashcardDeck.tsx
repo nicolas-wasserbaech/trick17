@@ -13,13 +13,19 @@ export interface Card {
 interface FlashcardDeckProps {
   cards: Card[];
   onReset: () => void;
+  onIndexChange?: (index: number) => void;
 }
 
-export function FlashcardDeck({ cards, onReset }: FlashcardDeckProps) {
+export function FlashcardDeck({ cards, onReset, onIndexChange }: FlashcardDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const goNext = () => setCurrentIndex((i) => Math.min(i + 1, cards.length - 1));
-  const goPrev = () => setCurrentIndex((i) => Math.max(i - 1, 0));
+  const updateIndex = (newIndex: number) => {
+    setCurrentIndex(newIndex);
+    onIndexChange?.(newIndex);
+  };
+
+  const goNext = () => updateIndex(Math.min(currentIndex + 1, cards.length - 1));
+  const goPrev = () => updateIndex(Math.max(currentIndex - 1, 0));
 
   const progress = ((currentIndex + 1) / cards.length) * 100;
 

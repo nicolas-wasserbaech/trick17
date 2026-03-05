@@ -1,30 +1,40 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { PdfUpload } from "@/components/PdfUpload";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
-import { PdfSetSidebar } from "@/components/PdfSetSidebar";
+import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
+import { AiChat } from "@/components/AiChat";
 import { extractTextFromPDF, PdfExtractionProgress } from "@/lib/pdf-parser";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen, Layers, ListChecks } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-
-type Mode = "flashcards" | "mc";
 
 const Index = () => {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [mcQuestions, setMcQuestions] = useState<McQuestion[] | null>(null);
-  const [mode, setMode] = useState<Mode>("flashcards");
+  const [selected, setSelected] = useState<SelectedContent | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progressPercent, setProgressPercent] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
-  const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [currentCardIndex, setCurrentCardIndex] = useState(0);
+  const [currentMcIndex, setCurrentMcIndex] = useState(0);
   const { toast } = useToast();
   const { user } = useAuth();
+
+  const chatContext = useMemo(() => {
+    if (selected?.type === "flashcards" && cards && cards[currentCardIndex]) {
+      const c = cards[currentCardIndex];
+      return `Aktuelle Karteikarte (${currentCardIndex + 1}/${cards.length}):\nFrage: ${c.question}\nAntwort: ${c.answer}`;
+    }
+    if (selected?.type === "mc" && mcQuestions && mcQuestions[currentMcIndex]) {
+      const q = mcQuestions[currentMcIndex];
+      return `Aktuelle MC-Frage (${currentMcIndex + 1}/${mcQuestions.length}):\nFrage: ${q.question}\nOptionen: ${q.options.map((o, i) => `${String.fromCharCode(65 + i)}) ${o}`).join(", ")}\nKorrekte Antworten: ${q.correct_indices.map((i) => String.fromCharCode(65 + i)).join(", ")}`;
+    }
+    return undefined;
+  }, [selected, cards, mcQuestions, currentCardIndex, currentMcIndex]);
 
   const handleFile = async (file: File) => {
     setIsProcessing(true);
@@ -49,88 +59,153 @@ const Index = () => {
         return;
       }
 
-      // Save PDF set
       const name = file.name.replace(/\.pdf$/i, "");
       const { data: pdfSet, error: insertError } = await supabase
         .from("pdf_sets")
         .insert({ name, extracted_text: text, user_id: user!.id })
         .select("id")
         .single();
-
       if (insertError) throw insertError;
-      const setId = pdfSet.id;
+      const pdfSetId = pdfSet.id;
 
       // Generate flashcards
       setProgressPercent(35);
       setProgressLabel("KI erstellt Karteikarten…");
-
       const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
       if (fcError) throw fcError;
 
       if (fcData?.cards && Array.isArray(fcData.cards)) {
-        // Save flashcards to DB
-        const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: setId, question: c.question, answer: c.answer }));
-        await supabase.from("flashcards").insert(fcRows);
+        const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+        if (fcSet) {
+          const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
+          await supabase.from("flashcards").insert(fcRows);
+        }
         setCards(fcData.cards);
       }
 
       // Generate MC questions
       setProgressPercent(65);
       setProgressLabel("KI erstellt MC-Fragen…");
-
       const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
       if (mcError) throw mcError;
 
       if (mcData?.questions && Array.isArray(mcData.questions)) {
-        const mcRows = mcData.questions.map((q: McQuestion) => ({
-          pdf_set_id: setId,
-          question: q.question,
-          options: q.options,
-          correct_indices: q.correct_indices,
-        }));
-        await supabase.from("mc_questions").insert(mcRows);
+        const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+        if (mcSet) {
+          const mcRows = mcData.questions.map((q: McQuestion) => ({
+            pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
+            question: q.question, options: q.options, correct_indices: q.correct_indices,
+          }));
+          await supabase.from("mc_questions").insert(mcRows);
+        }
         setMcQuestions(mcData.questions);
       }
 
       setProgressPercent(100);
-      setSelectedSetId(setId);
+      setSelected({ pdfSetId, type: "flashcards", setId: "" }); // temporary
       setRefreshTrigger((t) => t + 1);
     } catch (e: any) {
       console.error(e);
-      toast({
-        title: "Fehler",
-        description: e.message || "Inhalte konnten nicht erstellt werden.",
-        variant: "destructive",
-      });
+      toast({ title: "Fehler", description: e.message || "Inhalte konnten nicht erstellt werden.", variant: "destructive" });
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const loadSet = async (setId: string) => {
-    setSelectedSetId(setId);
+  const loadSubSet = async (sel: SelectedContent) => {
+    setSelected(sel);
     setCards(null);
     setMcQuestions(null);
+    setCurrentCardIndex(0);
+    setCurrentMcIndex(0);
 
-    const [{ data: fcData }, { data: mcData }] = await Promise.all([
-      supabase.from("flashcards").select("question, answer").eq("pdf_set_id", setId),
-      supabase.from("mc_questions").select("question, options, correct_indices").eq("pdf_set_id", setId),
-    ]);
+    if (sel.type === "flashcards") {
+      const { data } = await supabase
+        .from("flashcards")
+        .select("question, answer")
+        .eq("flashcard_set_id", sel.setId);
+      if (data && data.length > 0) setCards(data);
+    } else {
+      const { data } = await supabase
+        .from("mc_questions")
+        .select("question, options, correct_indices")
+        .eq("mc_question_set_id", sel.setId);
+      if (data && data.length > 0) {
+        setMcQuestions(data.map((q: any) => ({
+          question: q.question,
+          options: q.options as string[],
+          correct_indices: q.correct_indices as number[],
+        })));
+      }
+    }
+  };
 
-    if (fcData && fcData.length > 0) setCards(fcData);
-    if (mcData && mcData.length > 0) {
-      setMcQuestions(mcData.map((q: any) => ({
-        question: q.question,
-        options: q.options as string[],
-        correct_indices: q.correct_indices as number[],
-      })));
+  const handleRegenerate = async (pdfSetId: string, type: "flashcards" | "mc") => {
+    setIsProcessing(true);
+    setProgressPercent(10);
+    setProgressLabel(type === "flashcards" ? "KI erstellt neue Karteikarten…" : "KI erstellt neue MC-Fragen…");
+
+    try {
+      const { data: pdfSet } = await supabase
+        .from("pdf_sets")
+        .select("extracted_text")
+        .eq("id", pdfSetId)
+        .single();
+      if (!pdfSet?.extracted_text) throw new Error("Kein Text gefunden");
+
+      const text = pdfSet.extracted_text;
+
+      // Count existing sets for naming
+      const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+      const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("pdf_set_id", pdfSetId);
+      const setNum = (count || 0) + 1;
+
+      if (type === "flashcards") {
+        setProgressPercent(40);
+        const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
+        if (error) throw error;
+        if (fcData?.cards) {
+          const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
+          if (fcSet) {
+            const rows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
+            await supabase.from("flashcards").insert(rows);
+            setCards(fcData.cards);
+            setSelected({ pdfSetId, type: "flashcards", setId: fcSet.id });
+          }
+        }
+      } else {
+        setProgressPercent(40);
+        const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
+        if (error) throw error;
+        if (mcData?.questions) {
+          const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
+          if (mcSet) {
+            const rows = mcData.questions.map((q: McQuestion) => ({
+              pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
+              question: q.question, options: q.options, correct_indices: q.correct_indices,
+            }));
+            await supabase.from("mc_questions").insert(rows);
+            setMcQuestions(mcData.questions);
+            setSelected({ pdfSetId, type: "mc", setId: mcSet.id });
+          }
+        }
+      }
+
+      setProgressPercent(100);
+      setRefreshTrigger((t) => t + 1);
+      toast({ title: "Fertig", description: `Neue ${type === "flashcards" ? "Karteikarten" : "MC-Fragen"} generiert.` });
+    } catch (e: any) {
+      console.error(e);
+      toast({ title: "Fehler", description: e.message || "Generierung fehlgeschlagen.", variant: "destructive" });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
   const handleReset = () => {
     setCards(null);
     setMcQuestions(null);
-    setSelectedSetId(null);
+    setSelected(null);
     setProgressPercent(0);
   };
 
@@ -140,9 +215,10 @@ const Index = () => {
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
         <PdfSetSidebar
-          selectedSetId={selectedSetId}
-          onSelectSet={loadSet}
+          selected={selected}
+          onSelect={loadSubSet}
           onNewUpload={handleReset}
+          onRegenerate={handleRegenerate}
           refreshTrigger={refreshTrigger}
         />
 
@@ -153,46 +229,17 @@ const Index = () => {
               <BookOpen className="w-5 h-5 text-primary" />
               <span className="font-display font-semibold text-foreground text-sm">Karteikarten Generator</span>
             </div>
-
-            {hasContent && (
-              <div className="ml-auto flex items-center gap-1 bg-muted rounded-md p-0.5">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMode("flashcards")}
-                  className={cn(
-                    "h-7 text-xs rounded",
-                    mode === "flashcards" && "bg-background shadow-sm text-foreground"
-                  )}
-                >
-                  <Layers className="w-3.5 h-3.5 mr-1" />
-                  Karteikarten
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMode("mc")}
-                  className={cn(
-                    "h-7 text-xs rounded",
-                    mode === "mc" && "bg-background shadow-sm text-foreground"
-                  )}
-                >
-                  <ListChecks className="w-3.5 h-3.5 mr-1" />
-                  MC-Quiz
-                </Button>
-              </div>
-            )}
           </header>
 
           <main className="flex-1 flex items-center justify-center px-4 py-12">
             {hasContent ? (
-              mode === "flashcards" && cards ? (
-                <FlashcardDeck cards={cards} onReset={handleReset} />
-              ) : mode === "mc" && mcQuestions ? (
-                <McQuiz questions={mcQuestions} onReset={handleReset} />
+              selected?.type === "flashcards" && cards ? (
+                <FlashcardDeck cards={cards} onReset={handleReset} onIndexChange={setCurrentCardIndex} />
+              ) : selected?.type === "mc" && mcQuestions ? (
+                <McQuiz questions={mcQuestions} onReset={handleReset} onIndexChange={setCurrentMcIndex} />
               ) : (
                 <div className="text-center text-muted-foreground">
-                  <p>Keine {mode === "flashcards" ? "Karteikarten" : "MC-Fragen"} für diesen Foliensatz.</p>
+                  <p>Wähle einen Karteikarten- oder MC-Fragen-Satz in der Seitenleiste.</p>
                 </div>
               )
             ) : (
@@ -219,6 +266,8 @@ const Index = () => {
           </main>
         </div>
       </div>
+
+      <AiChat context={chatContext} />
     </SidebarProvider>
   );
 };

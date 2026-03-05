@@ -14,9 +14,10 @@ export interface McQuestion {
 interface McQuizProps {
   questions: McQuestion[];
   onReset: () => void;
+  onIndexChange?: (index: number) => void;
 }
 
-export function McQuiz({ questions, onReset }: McQuizProps) {
+export function McQuiz({ questions, onReset, onIndexChange }: McQuizProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -45,7 +46,9 @@ export function McQuiz({ questions, onReset }: McQuizProps) {
 
   const goNext = () => {
     if (currentIndex < questions.length - 1) {
-      setCurrentIndex((i) => i + 1);
+      const next = currentIndex + 1;
+      setCurrentIndex(next);
+      onIndexChange?.(next);
       setSelected([]);
       setSubmitted(false);
     }
@@ -53,7 +56,9 @@ export function McQuiz({ questions, onReset }: McQuizProps) {
 
   const goPrev = () => {
     if (currentIndex > 0) {
-      setCurrentIndex((i) => i - 1);
+      const prev = currentIndex - 1;
+      setCurrentIndex(prev);
+      onIndexChange?.(prev);
       setSelected([]);
       setSubmitted(false);
     }

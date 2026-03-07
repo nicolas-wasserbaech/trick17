@@ -227,7 +227,7 @@ const Index = () => {
             <SidebarTrigger />
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-primary" />
-              <span className="font-display font-semibold text-foreground text-sm">Karteikarten Generator</span>
+              <span className="font-display font-semibold text-foreground text-sm">Trick17</span>
             </div>
           </header>
 
@@ -248,8 +248,8 @@ const Index = () => {
                   <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary/10 mb-4">
                     <BookOpen className="w-7 h-7 text-primary" />
                   </div>
-                  <h1 className="text-3xl font-display font-bold text-foreground">
-                    Karteikarten Generator
+                   <h1 className="text-3xl font-display font-bold text-foreground">
+                    Trick17
                   </h1>
                   <p className="text-muted-foreground mt-2 max-w-md mx-auto">
                     Lade deine Vorlesungsfolien als PDF hoch und erhalte Karteikarten und MC-Fragen zum Lernen.

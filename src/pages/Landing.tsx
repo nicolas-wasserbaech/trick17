@@ -1,0 +1,216 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
+import { FileText, Brain, MessageCircle, Layers, Zap, Shield } from "lucide-react";
+import trick17Logo from "@/assets/trick17-logo.png";
+
+const features = [
+  {
+    icon: FileText,
+    title: "PDF hochladen",
+    description: "Lade deine Vorlesungsfolien als PDF hoch – der Text wird automatisch extrahiert.",
+  },
+  {
+    icon: Brain,
+    title: "Karteikarten generieren",
+    description: "KI erstellt aus deinen Folien präzise Lernkarten mit Frage und Antwort.",
+  },
+  {
+    icon: Layers,
+    title: "MC-Fragen erstellen",
+    description: "Teste dein Wissen mit automatisch generierten Multiple-Choice-Fragen.",
+  },
+  {
+    icon: MessageCircle,
+    title: "KI-Chat zum Lernen",
+    description: "Stelle Fragen zur aktuellen Karte oder Aufgabe – der KI-Assistent hilft dir weiter.",
+  },
+  {
+    icon: Zap,
+    title: "Mehrere Sets verwalten",
+    description: "Erstelle beliebig viele Karteikarten- und Fragensätze pro Foliensatz.",
+  },
+  {
+    icon: Shield,
+    title: "Sicher & privat",
+    description: "Deine Daten gehören dir – alles ist an dein persönliches Konto gebunden.",
+  },
+];
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { delay: i * 0.1, duration: 0.5, ease: "easeOut" as const },
+  }),
+};
+
+export default function Landing() {
+  return (
+    <div className="min-h-screen bg-background font-body">
+      {/* Nav */}
+      <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="max-w-6xl mx-auto flex items-center justify-between px-6 h-14">
+          <Link to="/" className="flex items-center gap-2">
+            <img src={trick17Logo} alt="Trick17 Logo" className="w-7 h-7" />
+            <span className="font-display font-bold text-foreground text-lg">Trick17</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <Link to="/auth">
+              <Button variant="ghost" size="sm">Anmelden</Button>
+            </Link>
+            <Link to="/auth?signup=true">
+              <Button size="sm">Kostenlos starten</Button>
+            </Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5" />
+        <div className="max-w-4xl mx-auto px-6 pt-24 pb-20 text-center relative">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+            className="mb-6"
+          >
+            <img src={trick17Logo} alt="Trick17" className="w-20 h-20 mx-auto" />
+          </motion.div>
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, duration: 0.5 }}
+            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-foreground leading-tight"
+          >
+            Deine Vorlesungsfolien.{" "}
+            <span className="text-primary">Deine Lernkarten.</span>
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.5 }}
+            className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto"
+          >
+            Trick17 verwandelt PDFs in Karteikarten und MC-Fragen – unterstützt durch einen KI-Chat, der dir beim Lernen hilft.
+          </motion.p>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45, duration: 0.5 }}
+            className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
+          >
+            <Link to="/auth?signup=true">
+              <Button size="lg" className="text-base px-8">
+                Kostenlos starten
+              </Button>
+            </Link>
+            <a href="#features">
+              <Button size="lg" variant="outline" className="text-base px-8">
+                Features entdecken
+              </Button>
+            </a>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section id="features" className="max-w-6xl mx-auto px-6 py-20">
+        <div className="text-center mb-16">
+          <h2 className="text-3xl sm:text-4xl font-display font-bold text-foreground">
+            Alles, was du zum Lernen brauchst
+          </h2>
+          <p className="mt-4 text-muted-foreground text-lg max-w-xl mx-auto">
+            Von der PDF bis zur Prüfungsvorbereitung – in wenigen Klicks.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((f, i) => (
+            <motion.div
+              key={f.title}
+              custom={i}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-40px" }}
+              variants={fadeUp}
+              className="group rounded-xl border border-border bg-card p-6 hover:shadow-lg hover:border-primary/30 transition-all duration-300"
+            >
+              <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
+                <f.icon className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="font-display font-semibold text-foreground text-lg">{f.title}</h3>
+              <p className="mt-2 text-muted-foreground text-sm leading-relaxed">{f.description}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="bg-card border-y border-border">
+        <div className="max-w-4xl mx-auto px-6 py-20">
+          <h2 className="text-3xl sm:text-4xl font-display font-bold text-foreground text-center mb-16">
+            So funktioniert's
+          </h2>
+          <div className="grid sm:grid-cols-3 gap-10">
+            {[
+              { step: "1", title: "PDF hochladen", desc: "Wähle deine Vorlesungsfolien aus und lade sie hoch." },
+              { step: "2", title: "Generieren lassen", desc: "Die KI erstellt Karteikarten und MC-Fragen aus dem Inhalt." },
+              { step: "3", title: "Lernen & Fragen", desc: "Lerne mit den Karten und nutze den KI-Chat bei Unklarheiten." },
+            ].map((item, i) => (
+              <motion.div
+                key={item.step}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="text-center"
+              >
+                <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground font-display font-bold text-xl flex items-center justify-center mx-auto mb-4">
+                  {item.step}
+                </div>
+                <h3 className="font-display font-semibold text-foreground text-lg">{item.title}</h3>
+                <p className="mt-2 text-muted-foreground text-sm">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="max-w-4xl mx-auto px-6 py-24 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+        >
+          <h2 className="text-3xl sm:text-4xl font-display font-bold text-foreground">
+            Bereit, smarter zu lernen?
+          </h2>
+          <p className="mt-4 text-muted-foreground text-lg max-w-md mx-auto">
+            Erstelle jetzt dein kostenloses Konto und starte mit deinen ersten Lernkarten.
+          </p>
+          <Link to="/auth?signup=true">
+            <Button size="lg" className="mt-8 text-base px-10">
+              Jetzt registrieren
+            </Button>
+          </Link>
+        </motion.div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-border py-8">
+        <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <img src={trick17Logo} alt="Trick17" className="w-5 h-5" />
+            <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
+          </div>
+          <p className="text-muted-foreground text-xs">© {new Date().getFullYear()} Trick17. Alle Rechte vorbehalten.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

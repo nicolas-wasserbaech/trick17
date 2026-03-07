@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen } from "lucide-react";
+import trick17Logo from "@/assets/trick17-logo.png";
 import { motion } from "framer-motion";
 
 export default function Auth() {
@@ -54,8 +54,8 @@ export default function Auth() {
         className="w-full max-w-sm space-y-8"
       >
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary/10 mb-4">
-            <BookOpen className="w-7 h-7 text-primary" />
+          <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+            <img src={trick17Logo} alt="Trick17 Logo" className="w-16 h-16" />
           </div>
           <h1 className="text-2xl font-display font-bold text-foreground">
             {isLogin ? "Anmelden" : "Registrieren"}

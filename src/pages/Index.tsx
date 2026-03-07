@@ -8,7 +8,7 @@ import { extractTextFromPDF, PdfExtractionProgress } from "@/lib/pdf-parser";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen } from "lucide-react";
+import trick17Logo from "@/assets/trick17-logo.png";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 const Index = () => {
@@ -226,7 +226,7 @@ const Index = () => {
           <header className="h-12 flex items-center border-b border-border px-4 gap-3">
             <SidebarTrigger />
             <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-primary" />
+              <img src={trick17Logo} alt="Trick17 Logo" className="w-6 h-6" />
               <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
             </div>
           </header>
@@ -245,8 +245,8 @@ const Index = () => {
             ) : (
               <div className="w-full max-w-lg mx-auto">
                 <div className="mb-8 text-center">
-                  <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary/10 mb-4">
-                    <BookOpen className="w-7 h-7 text-primary" />
+                  <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+                    <img src={trick17Logo} alt="Trick17 Logo" className="w-16 h-16" />
                   </div>
                    <h1 className="text-3xl font-display font-bold text-foreground">
                     Trick17 – Study Card Creator

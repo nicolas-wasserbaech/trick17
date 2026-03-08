@@ -552,7 +552,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             <ScrollArea className="flex-1">
               <SidebarMenu>
                 {/* Folders */}
-                {folders.map((folder) => {
+                {sortedFolders.map((folder) => {
                   const folderSets = activeSets.filter((s) => s.folder_id === folder.id);
                   const isExpanded = expandedFolders.has(folder.id);
                   const colorCls = getColorClasses(folder.color);

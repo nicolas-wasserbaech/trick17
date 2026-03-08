@@ -291,6 +291,27 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
 
+  // Rename state
+  const [renamingPdfId, setRenamingPdfId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  const startRename = (set: PdfSet, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRenamingPdfId(set.id);
+    setRenameValue(set.name);
+  };
+
+  const handleRename = async () => {
+    if (!renamingPdfId || !renameValue.trim()) {
+      setRenamingPdfId(null);
+      return;
+    }
+    await supabase.from("pdf_sets").update({ name: renameValue.trim() }).eq("id", renamingPdfId);
+    setRenamingPdfId(null);
+    fetchAll();
+    toast({ title: "Umbenannt" });
+  };
+
   const handleDragStart = (e: React.DragEvent, pdfId: string) => {
     e.dataTransfer.setData("text/plain", pdfId);
     e.dataTransfer.effectAllowed = "move";

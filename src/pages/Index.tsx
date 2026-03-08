@@ -219,7 +219,6 @@ const Index = () => {
     <SidebarProvider>
       <div className="min-h-screen flex flex-col w-full">
         <header className="h-14 flex items-center border-b border-border px-4 gap-3 shrink-0">
-          <SidebarTrigger />
           <img
             src={trick17Logo}
             alt="Trick17 Logo"

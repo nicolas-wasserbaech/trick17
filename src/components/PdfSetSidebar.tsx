@@ -215,7 +215,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                             <span className="truncate flex-1">{set.name}</span>
                             <button
                               onClick={(e) => handleDeletePdf(set.id, e)}
-                              className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity shrink-0"
+                              className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
                               title="In Papierkorb verschieben"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

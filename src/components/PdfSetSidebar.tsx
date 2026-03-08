@@ -135,11 +135,29 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const handleDeleteSubSet = (type: "flashcards" | "mc", id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const label = type === "flashcards" ? "Karteikarten-Satz" : "MC-Fragen-Satz";
-    showConfirm(`${label} löschen?`, `Der ${label} wird unwiderruflich gelöscht.`, async () => {
+    showConfirm(`${label} in Papierkorb verschieben?`, `Der ${label} wird in den Papierkorb verschoben.`, async () => {
+      const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+      await supabase.from(table).update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+      fetchAll();
+      if (selected?.setId === id) onNewUpload();
+      toast({ title: "In Papierkorb verschoben" });
+    });
+  };
+
+  const handleRestoreSubSet = async (type: "flashcards" | "mc", id: string) => {
+    const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+    await supabase.from(table).update({ deleted_at: null } as any).eq("id", id);
+    fetchAll();
+    toast({ title: "Wiederhergestellt" });
+  };
+
+  const handlePermanentDeleteSubSet = (type: "flashcards" | "mc", id: string) => {
+    const label = type === "flashcards" ? "Karteikarten-Satz" : "MC-Fragen-Satz";
+    showConfirm(`${label} endgültig löschen?`, `Der ${label} wird unwiderruflich entfernt.`, async () => {
       const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
       await supabase.from(table).delete().eq("id", id);
       fetchAll();
-      if (selected?.setId === id) onNewUpload();
+      toast({ title: "Endgültig gelöscht" });
     });
   };
 

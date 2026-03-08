@@ -515,7 +515,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         </div>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="overflow-y-auto">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>

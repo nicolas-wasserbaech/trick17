@@ -19,7 +19,7 @@ interface McQuizProps {
   isRegenerating?: boolean;
 }
 
-export function McQuiz({ questions, onReset, onIndexChange }: McQuizProps) {
+export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRegenerating }: McQuizProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);

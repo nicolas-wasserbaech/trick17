@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { PdfUpload } from "@/components/PdfUpload";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
@@ -23,6 +24,7 @@ const Index = () => {
   const [currentMcIndex, setCurrentMcIndex] = useState(0);
   const { toast } = useToast();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const chatContext = useMemo(() => {
     if (selected?.type === "flashcards" && cards && cards[currentCardIndex]) {
@@ -223,12 +225,15 @@ const Index = () => {
         />
 
         <div className="flex-1 flex flex-col">
-          <header className="h-12 flex items-center border-b border-border px-4 gap-3">
+          <header className="h-14 flex items-center border-b border-border px-4 gap-3">
             <SidebarTrigger />
-            <div className="flex items-center gap-2">
-              <img src={trick17Logo} alt="Trick17 Logo" className="w-9 h-9" />
-              <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
-            </div>
+            <img
+              src={trick17Logo}
+              alt="Trick17 Logo"
+              className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
+              onClick={() => navigate("/")}
+            />
+            <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
           </header>
 
           <main className="flex-1 flex items-center justify-center px-4 py-12">

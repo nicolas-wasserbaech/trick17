@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,7 +20,17 @@ export default function Auth() {
     setLoading(true);
 
     try {
-      if (isLogin) {
+      if (isForgotPassword) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        toast({
+          title: "E-Mail gesendet",
+          description: "Falls ein Konto mit dieser E-Mail existiert, erhältst du einen Link zum Zurücksetzen.",
+        });
+        setIsForgotPassword(false);
+      } else if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else {
@@ -58,10 +69,14 @@ export default function Auth() {
             <img src={trick17Logo} alt="Trick17 Logo" className="w-16 h-16" />
           </div>
           <h1 className="text-2xl font-display font-bold text-foreground">
-            {isLogin ? "Anmelden" : "Registrieren"}
+            {isForgotPassword ? "Passwort vergessen" : isLogin ? "Anmelden" : "Registrieren"}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {isLogin ? "Melde dich an, um deine Foliensätze zu verwalten." : "Erstelle ein Konto, um loszulegen."}
+            {isForgotPassword
+              ? "Gib deine E-Mail ein, um einen Reset-Link zu erhalten."
+              : isLogin
+                ? "Melde dich an, um deine Foliensätze zu verwalten."
+                : "Erstelle ein Konto, um loszulegen."}
           </p>
         </div>
 
@@ -77,31 +92,61 @@ export default function Auth() {
               placeholder="name@beispiel.de"
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Passwort</Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              placeholder="••••••••"
-            />
-          </div>
+          {!isForgotPassword && (
+            <div className="space-y-2">
+              <Label htmlFor="password">Passwort</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                placeholder="••••••••"
+              />
+            </div>
+          )}
+          {isLogin && !isForgotPassword && (
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => setIsForgotPassword(true)}
+                className="text-sm text-primary hover:underline"
+              >
+                Passwort vergessen?
+              </button>
+            </div>
+          )}
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Laden…" : isLogin ? "Anmelden" : "Registrieren"}
+            {loading
+              ? "Laden…"
+              : isForgotPassword
+                ? "Reset-Link senden"
+                : isLogin
+                  ? "Anmelden"
+                  : "Registrieren"}
           </Button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
-          {isLogin ? "Noch kein Konto?" : "Bereits registriert?"}{" "}
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-primary hover:underline font-medium"
-          >
-            {isLogin ? "Registrieren" : "Anmelden"}
-          </button>
+          {isForgotPassword ? (
+            <button
+              onClick={() => setIsForgotPassword(false)}
+              className="text-primary hover:underline font-medium"
+            >
+              Zurück zur Anmeldung
+            </button>
+          ) : (
+            <>
+              {isLogin ? "Noch kein Konto?" : "Bereits registriert?"}{" "}
+              <button
+                onClick={() => setIsLogin(!isLogin)}
+                className="text-primary hover:underline font-medium"
+              >
+                {isLogin ? "Registrieren" : "Anmelden"}
+              </button>
+            </>
+          )}
         </p>
       </motion.div>
     </div>

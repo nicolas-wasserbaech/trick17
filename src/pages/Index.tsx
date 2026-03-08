@@ -257,8 +257,8 @@ const Index = () => {
             ) : (
               <div className="w-full max-w-lg mx-auto">
                 <div className="mb-8 text-center">
-                  <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                    <img src={trick17Logo} alt="Trick17 Logo" className="w-16 h-16" />
+                  <div className="inline-flex items-center justify-center w-24 h-24 mb-4">
+                    <img src={trick17Logo} alt="Trick17 Logo" className="w-24 h-24" />
                   </div>
                    <h1 className="text-3xl font-display font-bold text-foreground">
                     Trick17 – Study Card Creator

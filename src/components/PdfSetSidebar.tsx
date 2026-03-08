@@ -16,8 +16,14 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "./ui/sidebar";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "./ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,

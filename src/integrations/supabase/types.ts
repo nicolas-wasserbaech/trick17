@@ -17,18 +17,21 @@ export type Database = {
       flashcard_sets: {
         Row: {
           created_at: string
+          deleted_at: string | null
           id: string
           name: string
           pdf_set_id: string
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           id?: string
           name?: string
           pdf_set_id: string
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           id?: string
           name?: string
           pdf_set_id?: string
@@ -85,18 +88,21 @@ export type Database = {
       mc_question_sets: {
         Row: {
           created_at: string
+          deleted_at: string | null
           id: string
           name: string
           pdf_set_id: string
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           id?: string
           name?: string
           pdf_set_id: string
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           id?: string
           name?: string
           pdf_set_id?: string

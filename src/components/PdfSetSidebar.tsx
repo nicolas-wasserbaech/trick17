@@ -48,6 +48,7 @@ interface SubSet {
   name: string;
   created_at: string;
   pdf_set_id: string;
+  deleted_at: string | null;
 }
 
 export interface SelectedContent {
@@ -82,8 +83,8 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const fetchAll = async () => {
     const [{ data: pdfData }, { data: fcData }, { data: mcData }] = await Promise.all([
       supabase.from("pdf_sets").select("id, name, created_at, deleted_at").order("created_at", { ascending: false }),
-      supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id").order("created_at", { ascending: false }),
-      supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id").order("created_at", { ascending: false }),
+      supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
+      supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
     ]);
     if (pdfData) setSets(pdfData as PdfSet[]);
     if (fcData) setFcSets(fcData as SubSet[]);
@@ -134,16 +135,37 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const handleDeleteSubSet = (type: "flashcards" | "mc", id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const label = type === "flashcards" ? "Karteikarten-Satz" : "MC-Fragen-Satz";
-    showConfirm(`${label} löschen?`, `Der ${label} wird unwiderruflich gelöscht.`, async () => {
+    showConfirm(`${label} in Papierkorb verschieben?`, `Der ${label} wird in den Papierkorb verschoben.`, async () => {
+      const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+      await supabase.from(table).update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+      fetchAll();
+      if (selected?.setId === id) onNewUpload();
+      toast({ title: "In Papierkorb verschoben" });
+    });
+  };
+
+  const handleRestoreSubSet = async (type: "flashcards" | "mc", id: string) => {
+    const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+    await supabase.from(table).update({ deleted_at: null } as any).eq("id", id);
+    fetchAll();
+    toast({ title: "Wiederhergestellt" });
+  };
+
+  const handlePermanentDeleteSubSet = (type: "flashcards" | "mc", id: string) => {
+    const label = type === "flashcards" ? "Karteikarten-Satz" : "MC-Fragen-Satz";
+    showConfirm(`${label} endgültig löschen?`, `Der ${label} wird unwiderruflich entfernt.`, async () => {
       const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
       await supabase.from(table).delete().eq("id", id);
       fetchAll();
-      if (selected?.setId === id) onNewUpload();
+      toast({ title: "Endgültig gelöscht" });
     });
   };
 
   const activeSets = sets.filter((s) => !s.deleted_at);
   const trashedSets = sets.filter((s) => !!s.deleted_at);
+  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
+  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
+  const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
 
   return (
     <>
@@ -186,9 +208,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <SidebarMenuButton onClick={() => setTrashOpen(true)} className="w-full text-muted-foreground">
                   <Trash className="w-4 h-4 shrink-0" />
                   <span className="flex-1 text-left">Papierkorb</span>
-                  {trashedSets.length > 0 && (
+                  {totalTrashed > 0 && (
                     <span className="text-xs bg-muted rounded-full px-1.5 py-0.5 shrink-0">
-                      {trashedSets.length}
+                      {totalTrashed}
                     </span>
                   )}
                 </SidebarMenuButton>
@@ -203,8 +225,8 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             <ScrollArea className="flex-1">
               <SidebarMenu>
                 {activeSets.map((set) => {
-                  const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id);
-                  const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id);
+                  const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
+                  const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
                   const isExpanded = expandedPdf === set.id;
 
                   return (
@@ -314,48 +336,104 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-          {trashedSets.length === 0 && (
+          {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
           )}
-          {trashedSets.map((set) => {
-            const deletedDate = set.deleted_at ? new Date(set.deleted_at) : null;
-            const daysAgo = deletedDate
-              ? Math.floor((Date.now() - deletedDate.getTime()) / (1000 * 60 * 60 * 24))
-              : 0;
 
-            return (
-              <div
-                key={set.id}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30"
-              >
-                <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
-                <div className="flex-1 min-w-0">
-                  <span className="truncate block text-sm">{set.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0"
-                  onClick={(e) => handleRestorePdf(set.id, e)}
-                  title="Wiederherstellen"
-                >
-                  <Undo2 className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
-                  onClick={(e) => handlePermanentDeletePdf(set.id, e)}
-                  title="Endgültig löschen"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            );
-          })}
+          {/* Trashed PDF sets */}
+          {trashedSets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <FileText className="w-3.5 h-3.5" /> Foliensätze
+              </p>
+              {trashedSets.map((set) => {
+                const daysAgo = set.deleted_at
+                  ? Math.floor((Date.now() - new Date(set.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
+                  : 0;
+                return (
+                  <div key={set.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
+                    <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <span className="truncate block text-sm">{set.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={(e) => handleRestorePdf(set.id, e)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={(e) => handlePermanentDeletePdf(set.id, e)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Trashed flashcard sets */}
+          {trashedFcSets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <Layers className="w-3.5 h-3.5" /> Karteikarten-Sätze
+              </p>
+              {trashedFcSets.map((fc) => {
+                const parentName = sets.find((s) => s.id === fc.pdf_set_id)?.name ?? "";
+                const daysAgo = fc.deleted_at
+                  ? Math.floor((Date.now() - new Date(fc.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
+                  : 0;
+                return (
+                  <div key={fc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
+                    <Layers className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <span className="truncate block text-sm">{fc.name}</span>
+                      <span className="text-xs text-muted-foreground truncate block">
+                        {parentName} · gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleRestoreSubSet("flashcards", fc.id)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={() => handlePermanentDeleteSubSet("flashcards", fc.id)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Trashed MC sets */}
+          {trashedMcSets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <ListChecks className="w-3.5 h-3.5" /> MC-Fragen-Sätze
+              </p>
+              {trashedMcSets.map((mc) => {
+                const parentName = sets.find((s) => s.id === mc.pdf_set_id)?.name ?? "";
+                const daysAgo = mc.deleted_at
+                  ? Math.floor((Date.now() - new Date(mc.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
+                  : 0;
+                return (
+                  <div key={mc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
+                    <ListChecks className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <span className="truncate block text-sm">{mc.name}</span>
+                      <span className="text-xs text-muted-foreground truncate block">
+                        {parentName} · gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleRestoreSubSet("mc", mc.id)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={() => handlePermanentDeleteSubSet("mc", mc.id)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -234,7 +234,13 @@ const Index = () => {
           <main className="flex-1 flex items-center justify-center px-4 py-12">
             {hasContent ? (
               selected?.type === "flashcards" && cards ? (
-                <FlashcardDeck cards={cards} onReset={handleReset} onIndexChange={setCurrentCardIndex} />
+                <FlashcardDeck
+                  cards={cards}
+                  onReset={handleReset}
+                  onIndexChange={setCurrentCardIndex}
+                  onRegenerate={selected?.pdfSetId ? () => handleRegenerate(selected.pdfSetId, "flashcards") : undefined}
+                  isRegenerating={isProcessing}
+                />
               ) : selected?.type === "mc" && mcQuestions ? (
                 <McQuiz questions={mcQuestions} onReset={handleReset} onIndexChange={setCurrentMcIndex} />
               ) : (

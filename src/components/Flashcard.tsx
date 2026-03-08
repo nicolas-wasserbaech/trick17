@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 
 interface FlashcardProps {
   question: string;
@@ -29,7 +33,9 @@ export function Flashcard({ question, answer, index, total }: FlashcardProps) {
           style={{ backfaceVisibility: "hidden" }}
         >
           <p className="text-xs uppercase tracking-wider text-muted-foreground mb-4 font-display">Frage</p>
-          <p className="text-lg text-center text-card-foreground leading-relaxed">{question}</p>
+          <div className="text-lg text-center text-card-foreground leading-relaxed prose prose-sm max-w-none">
+            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{question}</ReactMarkdown>
+          </div>
           <p className="text-xs text-muted-foreground mt-6">Klicken zum Umdrehen</p>
         </div>
 
@@ -39,7 +45,9 @@ export function Flashcard({ question, answer, index, total }: FlashcardProps) {
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
         >
           <p className="text-xs uppercase tracking-wider text-primary mb-4 font-display">Antwort</p>
-          <p className="text-lg text-center text-foreground leading-relaxed">{answer}</p>
+          <div className="text-lg text-center text-foreground leading-relaxed prose prose-sm max-w-none">
+            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{answer}</ReactMarkdown>
+          </div>
           <p className="text-xs text-muted-foreground mt-6">Klicken zum Umdrehen</p>
         </div>
       </motion.div>

@@ -250,7 +250,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                                 <span className="truncate flex-1">{fc.name}</span>
                                 <button
                                   onClick={(e) => handleDeleteSubSet("flashcards", fc.id, e)}
-                                  className="opacity-0 group-hover/item:opacity-100 hover:text-destructive shrink-0"
+                                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                 </button>

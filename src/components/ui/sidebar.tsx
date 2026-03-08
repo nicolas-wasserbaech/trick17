@@ -52,7 +52,7 @@ const SidebarProvider = React.forwardRef<
 >(({ defaultOpen = true, open: openProp, onOpenChange: setOpenProp, className, style, children, ...props }, ref) => {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
-  const [sidebarWidth, setSidebarWidth] = React.useState(256); // 16rem = 256px
+  const [sidebarWidth, setSidebarWidth] = React.useState(320); // 20rem = 320px
 
   const [_open, _setOpen] = React.useState(defaultOpen);
   const open = openProp ?? _open;

@@ -30,12 +30,12 @@ export function AiChat({ context, hintTrigger }: AiChatProps) {
 
   // Show hint tooltip when showHint changes to true
   useEffect(() => {
-    if (showHint && !open) {
+    if (hintTrigger && hintTrigger > 0 && !open) {
       setHintVisible(true);
       const timer = setTimeout(() => setHintVisible(false), 3000);
       return () => clearTimeout(timer);
     }
-  }, [showHint]);
+  }, [hintTrigger]);
 
   useEffect(() => {
     if (scrollRef.current) {

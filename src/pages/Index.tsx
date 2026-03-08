@@ -121,6 +121,7 @@ const Index = () => {
     setMcQuestions(null);
     setCurrentCardIndex(0);
     setCurrentMcIndex(0);
+    setChatHintKey((k) => k + 1);
 
     if (sel.type === "flashcards") {
       const { data } = await supabase

@@ -161,6 +161,22 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     });
   };
 
+  const handleEmptyTrash = () => {
+    showConfirm("Papierkorb leeren?", "Alle Elemente im Papierkorb werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.", async () => {
+      const trashPdfIds = trashedSets.map((s) => s.id);
+      const trashFcIds = trashedFcSets.map((s) => s.id);
+      const trashMcIds = trashedMcSets.map((s) => s.id);
+      await Promise.all([
+        ...(trashPdfIds.length ? [supabase.from("pdf_sets").delete().in("id", trashPdfIds)] : []),
+        ...(trashFcIds.length ? [supabase.from("flashcard_sets").delete().in("id", trashFcIds)] : []),
+        ...(trashMcIds.length ? [supabase.from("mc_question_sets").delete().in("id", trashMcIds)] : []),
+      ]);
+      fetchAll();
+      setTrashOpen(false);
+      toast({ title: "Papierkorb geleert", description: "Alle gelöschten Elemente wurden endgültig entfernt." });
+    });
+  };
+
   const activeSets = sets.filter((s) => !s.deleted_at);
   const trashedSets = sets.filter((s) => !!s.deleted_at);
   const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);

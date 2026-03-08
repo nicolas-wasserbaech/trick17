@@ -226,7 +226,7 @@ const Index = () => {
           <header className="h-12 flex items-center border-b border-border px-4 gap-3">
             <SidebarTrigger />
             <div className="flex items-center gap-2">
-              <img src={trick17Logo} alt="Trick17 Logo" className="w-6 h-6" />
+              <img src={trick17Logo} alt="Trick17 Logo" className="w-9 h-9" />
               <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
             </div>
           </header>

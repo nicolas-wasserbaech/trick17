@@ -46,11 +46,19 @@ WICHTIGE REGELN:
 5. Jede Frage hat genau 4 Antwortmöglichkeiten. Es können EINE ODER MEHRERE Antworten korrekt sein.
 6. Die falschen Antworten (Distraktoren) sollen plausibel sein, sich aber klar vom richtigen Inhalt der Folien unterscheiden.
 7. Wenn eine Folie Grafiken enthält (markiert mit [Diese Folie enthält X Grafik(en)]), erstelle auch Fragen dazu.
-8. Erstelle so viele Fragen wie nötig, um den gesamten prüfungsrelevanten Stoff abzudecken.`,
+8. Erstelle so viele Fragen wie nötig, um den gesamten prüfungsrelevanten Stoff abzudecken.
+
+TRANSFERWISSEN-FRAGEN (am Ende des Fragensatzes):
+9. Füge am Ende des Fragensatzes 2-4 TRANSFERWISSEN-Fragen hinzu, die Anwendungswissen prüfen.
+10. Wenn die Folien Formeln, Gleichungen oder Berechnungsmethoden enthalten, erstelle kleine Rechenaufgaben dazu – aber NUR wenn das im Kontext der Lernziele sinnvoll ist.
+11. Transferfragen können auch Anwendungsszenarien, Vergleiche oder "Was passiert wenn..."-Fragen sein.
+12. Das Anforderungsniveau der Transferfragen darf NICHT über die Lernziele hinausgehen. Sie sollen den Stoff anwenden, nicht erweitern.
+13. Kennzeichne Transferfragen, indem du "[Transfer] " an den Anfang der Frage setzt.
+14. Stelle Rechenaufgaben wirklich NUR dann, wenn Formeln oder quantitative Methoden ein zentraler Bestandteil der Lernziele sind. Bei rein konzeptionellen Themen nutze stattdessen Anwendungsszenarien.`,
           },
           {
             role: "user",
-            content: `Erstelle Multiple-Choice-Fragen aus diesen Vorlesungsfolien. Orientiere dich an den Lernzielen und decke alle relevanten Inhalte ab:\n\n${truncatedText}`,
+            content: `Erstelle Multiple-Choice-Fragen aus diesen Vorlesungsfolien. Orientiere dich an den Lernzielen und decke alle relevanten Inhalte ab. Füge am Ende passende Transferwissen-Fragen hinzu:\n\n${truncatedText}`,
           },
         ],
         tools: [

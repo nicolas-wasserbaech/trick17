@@ -25,9 +25,18 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
   const [answeredCount, setAnsweredCount] = useState(0);
+  const [answeredSet, setAnsweredSet] = useState<Set<number>>(new Set());
 
   const q = questions[currentIndex];
   const progress = ((currentIndex + 1) / questions.length) * 100;
+
+  const goTo = (idx: number) => {
+    if (idx < 0 || idx >= questions.length) return;
+    setCurrentIndex(idx);
+    onIndexChange?.(idx);
+    setSelected([]);
+    setSubmitted(false);
+  };
 
   const toggleOption = (idx: number) => {
     if (submitted) return;
@@ -40,33 +49,14 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
     if (selected.length === 0) return;
     setSubmitted(true);
     setAnsweredCount((c) => c + 1);
+    setAnsweredSet((prev) => new Set(prev).add(currentIndex));
     const isCorrect =
       selected.length === q.correct_indices.length &&
       selected.every((s) => q.correct_indices.includes(s));
     if (isCorrect) setScore((s) => s + 1);
   };
 
-  const goNext = () => {
-    if (currentIndex < questions.length - 1) {
-      const next = currentIndex + 1;
-      setCurrentIndex(next);
-      onIndexChange?.(next);
-      setSelected([]);
-      setSubmitted(false);
-    }
-  };
-
-  const goPrev = () => {
-    if (currentIndex > 0) {
-      const prev = currentIndex - 1;
-      setCurrentIndex(prev);
-      onIndexChange?.(prev);
-      setSelected([]);
-      setSubmitted(false);
-    }
-  };
-
-  const isFinished = submitted && currentIndex === questions.length - 1;
+  const isFinished = answeredSet.size === questions.length;
 
   return (
     <motion.div
@@ -157,12 +147,31 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
       </div>
 
       <div className="flex justify-center gap-3">
-        <Button variant="outline" size="icon" onClick={goPrev} disabled={currentIndex === 0}>
+        <Button variant="outline" size="icon" onClick={() => goTo(currentIndex - 1)} disabled={currentIndex === 0}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
-        <Button variant="outline" size="icon" onClick={goNext} disabled={currentIndex === questions.length - 1 || !submitted}>
+        <Button variant="outline" size="icon" onClick={() => goTo(currentIndex + 1)} disabled={currentIndex === questions.length - 1}>
           <ChevronRight className="w-5 h-5" />
         </Button>
+      </div>
+
+      {/* Dot navigation */}
+      <div className="flex justify-center flex-wrap gap-2">
+        {questions.map((_, idx) => (
+          <button
+            key={idx}
+            onClick={() => goTo(idx)}
+            className={cn(
+              "w-3.5 h-3.5 rounded-full border-2 transition-all",
+              idx === currentIndex
+                ? "border-primary bg-primary scale-110"
+                : answeredSet.has(idx)
+                  ? "border-success bg-success"
+                  : "border-muted-foreground/40 bg-transparent hover:border-muted-foreground"
+            )}
+            aria-label={`Frage ${idx + 1}`}
+          />
+        ))}
       </div>
     </motion.div>
   );

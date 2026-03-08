@@ -842,7 +842,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             <FileText className="w-4 h-4 text-muted-foreground" />
             Kein Ordner (Hauptebene)
           </button>
-          {folders.map((folder) => {
+          {sortedFolders.map((folder) => {
             const colorCls = getColorClasses(folder.color);
             return (
               <button

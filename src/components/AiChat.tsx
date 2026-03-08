@@ -14,7 +14,7 @@ interface ChatMessage {
 
 interface AiChatProps {
   context?: string;
-  showHint?: boolean;
+  hintTrigger?: number;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;

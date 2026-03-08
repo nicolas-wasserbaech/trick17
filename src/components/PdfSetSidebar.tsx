@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {
@@ -77,7 +77,7 @@ interface PdfSetSidebarProps {
   selected: SelectedContent | null;
   onSelect: (sel: SelectedContent) => void;
   onNewUpload: () => void;
-  onRegenerate: (pdfSetId: string, type: "flashcards" | "mc") => void;
+  onRegenerate: (pdfSetId: string, type: "flashcards" | "mc") => void | Promise<void>;
   refreshTrigger: number;
 }
 
@@ -296,6 +296,19 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const [renamingPdfId, setRenamingPdfId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
+  // Generating state: tracks which pdf+type is currently being created
+  const [generating, setGenerating] = useState<string | null>(null);
+
+  const handleCreate = async (pdfSetId: string, type: "flashcards" | "mc") => {
+    const key = `${pdfSetId}-${type}`;
+    setGenerating(key);
+    try {
+      await onRegenerate(pdfSetId, type);
+    } finally {
+      setGenerating(null);
+    }
+  };
+
   const startRename = (set: PdfSet, e: React.MouseEvent) => {
     e.stopPropagation();
     setRenamingPdfId(set.id);
@@ -443,11 +456,15 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               ))}
               {pdfFcSets.length === 0 && (
                 <button
-                  onClick={() => onRegenerate(set.id, "flashcards")}
-                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                  onClick={() => handleCreate(set.id, "flashcards")}
+                  disabled={generating === `${set.id}-flashcards`}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50 disabled:opacity-50"
                 >
-                  <Plus className="w-3 h-3" />
-                  <span>Erstellen</span>
+                  {generating === `${set.id}-flashcards` ? (
+                    <><Loader2 className="w-3 h-3 animate-spin" /><span>Generiere…</span></>
+                  ) : (
+                    <><Plus className="w-3 h-3" /><span>Erstellen</span></>
+                  )}
                 </button>
               )}
 
@@ -474,11 +491,15 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               ))}
               {pdfMcSets.length === 0 && (
                 <button
-                  onClick={() => onRegenerate(set.id, "mc")}
-                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                  onClick={() => handleCreate(set.id, "mc")}
+                  disabled={generating === `${set.id}-mc`}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50 disabled:opacity-50"
                 >
-                  <Plus className="w-3 h-3" />
-                  <span>Erstellen</span>
+                  {generating === `${set.id}-mc` ? (
+                    <><Loader2 className="w-3 h-3 animate-spin" /><span>Generiere…</span></>
+                  ) : (
+                    <><Plus className="w-3 h-3" /><span>Erstellen</span></>
+                  )}
                 </button>
               )}
             </div>

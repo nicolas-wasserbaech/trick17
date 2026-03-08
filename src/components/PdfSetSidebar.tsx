@@ -18,6 +18,12 @@ import {
 } from "./ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -175,63 +181,17 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                   <span>Neue PDF</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {/* Trash always visible below "Neue PDF" */}
+              {/* Trash button opens dialog */}
               <SidebarMenuItem>
-                <Collapsible open={trashOpen} onOpenChange={setTrashOpen}>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton className="w-full text-muted-foreground">
-                      <Trash className="w-4 h-4 shrink-0" />
-                      <span className="flex-1 text-left">Papierkorb</span>
-                      {trashedSets.length > 0 && (
-                        <span className="text-xs bg-muted rounded-full px-1.5 py-0.5 shrink-0">
-                          {trashedSets.length}
-                        </span>
-                      )}
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <div className="ml-5 border-l border-border pl-2 space-y-0.5 py-1">
-                      {trashedSets.length === 0 && (
-                        <p className="text-xs text-muted-foreground/60 px-2 py-1">Leer</p>
-                      )}
-                      {trashedSets.map((set) => {
-                        const deletedDate = set.deleted_at ? new Date(set.deleted_at) : null;
-                        const daysAgo = deletedDate
-                          ? Math.floor((Date.now() - deletedDate.getTime()) / (1000 * 60 * 60 * 24))
-                          : 0;
-
-                        return (
-                          <div
-                            key={set.id}
-                            className="flex items-center gap-1.5 px-2 py-1.5 rounded text-xs hover:bg-muted/50"
-                          >
-                            <FileText className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-                            <div className="flex-1 min-w-0">
-                              <span className="truncate block text-muted-foreground">{set.name}</span>
-                              <span className="text-[10px] text-muted-foreground/60">
-                                vor {daysAgo === 0 ? "heute" : `${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
-                              </span>
-                            </div>
-                            <button
-                              onClick={(e) => handleRestorePdf(set.id, e)}
-                              className="hover:text-primary transition-colors shrink-0"
-                              title="Wiederherstellen"
-                            >
-                              <Undo2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={(e) => handlePermanentDeletePdf(set.id, e)}
-                              className="hover:text-destructive transition-colors shrink-0"
-                              title="Endgültig löschen"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
+                <SidebarMenuButton onClick={() => setTrashOpen(true)} className="w-full text-muted-foreground">
+                  <Trash className="w-4 h-4 shrink-0" />
+                  <span className="flex-1 text-left">Papierkorb</span>
+                  {trashedSets.length > 0 && (
+                    <span className="text-xs bg-muted rounded-full px-1.5 py-0.5 shrink-0">
+                      {trashedSets.length}
+                    </span>
+                  )}
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
@@ -344,6 +304,61 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         </Button>
       </SidebarFooter>
     </Sidebar>
+
+    <Dialog open={trashOpen} onOpenChange={setTrashOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Trash className="w-5 h-5" />
+            Papierkorb
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+          {trashedSets.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
+          )}
+          {trashedSets.map((set) => {
+            const deletedDate = set.deleted_at ? new Date(set.deleted_at) : null;
+            const daysAgo = deletedDate
+              ? Math.floor((Date.now() - deletedDate.getTime()) / (1000 * 60 * 60 * 24))
+              : 0;
+
+            return (
+              <div
+                key={set.id}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30"
+              >
+                <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
+                <div className="flex-1 min-w-0">
+                  <span className="truncate block text-sm">{set.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0"
+                  onClick={(e) => handleRestorePdf(set.id, e)}
+                  title="Wiederherstellen"
+                >
+                  <Undo2 className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
+                  onClick={(e) => handlePermanentDeletePdf(set.id, e)}
+                  title="Endgültig löschen"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

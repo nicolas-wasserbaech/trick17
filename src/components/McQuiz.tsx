@@ -84,9 +84,15 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
               {score}/{answeredCount} richtig
             </span>
           )}
-          <Button variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground">
-            <RotateCcw className="w-4 h-4 mr-1" />
-            Zurück
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onRegenerate}
+            disabled={isRegenerating}
+            className="text-muted-foreground"
+          >
+            <RefreshCw className={`w-4 h-4 mr-1 ${isRegenerating ? "animate-spin" : ""}`} />
+            {isRegenerating ? "Generiere…" : "Neue MC-Fragen"}
           </Button>
         </div>
       </div>

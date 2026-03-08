@@ -252,18 +252,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                             )}
 
                             {/* MC sets */}
-                            <div className="flex items-center justify-between px-2 py-1 mt-1">
-                              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-                                <ListChecks className="w-3 h-3" /> MC-Fragen
-                              </span>
-                              <button
-                                onClick={() => onRegenerate(set.id, "mc")}
-                                className="text-muted-foreground hover:text-primary"
-                                title="Neue MC-Fragen generieren"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                              </button>
-                            </div>
+                            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 px-2 py-1 mt-1">
+                              <ListChecks className="w-3 h-3" /> MC-Fragen
+                            </span>
                             {pdfMcSets.map((mc) => (
                               <button
                                 key={mc.id}

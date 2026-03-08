@@ -77,7 +77,7 @@ interface PdfSetSidebarProps {
   selected: SelectedContent | null;
   onSelect: (sel: SelectedContent) => void;
   onNewUpload: () => void;
-  onRegenerate: (pdfSetId: string, type: "flashcards" | "mc") => void;
+  onRegenerate: (pdfSetId: string, type: "flashcards" | "mc") => void | Promise<void>;
   refreshTrigger: number;
 }
 

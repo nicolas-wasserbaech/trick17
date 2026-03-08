@@ -24,6 +24,7 @@ const Index = () => {
   const [currentMcIndex, setCurrentMcIndex] = useState(0);
   const { toast } = useToast();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const chatContext = useMemo(() => {
     if (selected?.type === "flashcards" && cards && cards[currentCardIndex]) {

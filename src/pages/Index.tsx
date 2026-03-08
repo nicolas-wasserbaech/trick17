@@ -286,7 +286,7 @@ const Index = () => {
         </div>
       </div>
 
-      <AiChat context={chatContext} showHint={chatHintKey > 0 ? chatHintKey : undefined} />
+      <AiChat context={chatContext} showHint={chatHintKey > 0} key={chatHintKey} />
     </SidebarProvider>
   );
 };

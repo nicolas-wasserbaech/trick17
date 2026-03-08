@@ -363,6 +363,13 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             Papierkorb
           </DialogTitle>
         </DialogHeader>
+        <p className="text-xs text-muted-foreground mb-3">Elemente werden nach 30 Tagen automatisch gelöscht.</p>
+        {totalTrashed > 0 && (
+          <Button variant="destructive" size="sm" className="w-full mb-3" onClick={handleEmptyTrash}>
+            <Trash2 className="w-4 h-4 mr-1.5" />
+            Papierkorb leeren ({totalTrashed})
+          </Button>
+        )}
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
           {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>

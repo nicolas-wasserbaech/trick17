@@ -178,9 +178,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   };
 
   const activeSets = sets.filter((s) => !s.deleted_at);
-  const trashedSets = sets.filter((s) => !!s.deleted_at);
-  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
-  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
+  const trashedSets = sets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
+  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
+  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
   const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
 
   return (

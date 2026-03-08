@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, RefreshCw } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {
@@ -35,12 +35,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 
 interface PdfSet {
   id: string;
   name: string;
   created_at: string;
   deleted_at: string | null;
+  folder_id: string | null;
 }
 
 interface SubSet {
@@ -49,6 +58,13 @@ interface SubSet {
   created_at: string;
   pdf_set_id: string;
   deleted_at: string | null;
+}
+
+interface Folder {
+  id: string;
+  name: string;
+  color: string;
+  created_at: string;
 }
 
 export interface SelectedContent {
@@ -65,12 +81,35 @@ interface PdfSetSidebarProps {
   refreshTrigger: number;
 }
 
+const FOLDER_COLORS: { value: string; label: string; bg: string; text: string }[] = [
+  { value: "gray", label: "Grau", bg: "bg-zinc-200 dark:bg-zinc-700", text: "text-zinc-800 dark:text-zinc-100" },
+  { value: "red", label: "Rot", bg: "bg-red-200 dark:bg-red-900/60", text: "text-red-900 dark:text-red-100" },
+  { value: "orange", label: "Orange", bg: "bg-orange-200 dark:bg-orange-900/60", text: "text-orange-900 dark:text-orange-100" },
+  { value: "yellow", label: "Gelb", bg: "bg-yellow-200 dark:bg-yellow-900/60", text: "text-yellow-900 dark:text-yellow-100" },
+  { value: "green", label: "Grün", bg: "bg-green-200 dark:bg-green-900/60", text: "text-green-900 dark:text-green-100" },
+  { value: "blue", label: "Blau", bg: "bg-blue-200 dark:bg-blue-900/60", text: "text-blue-900 dark:text-blue-100" },
+  { value: "purple", label: "Lila", bg: "bg-purple-200 dark:bg-purple-900/60", text: "text-purple-900 dark:text-purple-100" },
+  { value: "pink", label: "Pink", bg: "bg-pink-200 dark:bg-pink-900/60", text: "text-pink-900 dark:text-pink-100" },
+];
+
+function getColorClasses(color: string) {
+  return FOLDER_COLORS.find((c) => c.value === color) ?? FOLDER_COLORS[0];
+}
+
 export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, refreshTrigger }: PdfSetSidebarProps) {
   const [sets, setSets] = useState<PdfSet[]>([]);
   const [fcSets, setFcSets] = useState<SubSet[]>([]);
   const [mcSets, setMcSets] = useState<SubSet[]>([]);
+  const [folders, setFolders] = useState<Folder[]>([]);
   const [expandedPdf, setExpandedPdf] = useState<string | null>(null);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [trashOpen, setTrashOpen] = useState(false);
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<Folder | null>(null);
+  const [folderName, setFolderName] = useState("");
+  const [folderColor, setFolderColor] = useState("gray");
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [movingPdfId, setMovingPdfId] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean;
     title: string;
@@ -81,14 +120,16 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const { toast } = useToast();
 
   const fetchAll = async () => {
-    const [{ data: pdfData }, { data: fcData }, { data: mcData }] = await Promise.all([
-      supabase.from("pdf_sets").select("id, name, created_at, deleted_at").order("created_at", { ascending: false }),
+    const [{ data: pdfData }, { data: fcData }, { data: mcData }, { data: folderData }] = await Promise.all([
+      supabase.from("pdf_sets").select("id, name, created_at, deleted_at, folder_id").order("created_at", { ascending: false }),
       supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
       supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
+      supabase.from("folders").select("*").order("created_at", { ascending: true }),
     ]);
     if (pdfData) setSets(pdfData as PdfSet[]);
     if (fcData) setFcSets(fcData as SubSet[]);
     if (mcData) setMcSets(mcData as SubSet[]);
+    if (folderData) setFolders(folderData as Folder[]);
   };
 
   useEffect(() => {
@@ -103,32 +144,92 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     setConfirmDialog({ open: true, title, description, onConfirm });
   };
 
-  // Soft-delete: set deleted_at timestamp
+  const toggleFolder = (folderId: string) => {
+    setExpandedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  };
+
+  // Folder CRUD
+  const openCreateFolder = () => {
+    setEditingFolder(null);
+    setFolderName("");
+    setFolderColor("gray");
+    setFolderDialogOpen(true);
+  };
+
+  const openEditFolder = (folder: Folder, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingFolder(folder);
+    setFolderName(folder.name);
+    setFolderColor(folder.color);
+    setFolderDialogOpen(true);
+  };
+
+  const handleSaveFolder = async () => {
+    if (!folderName.trim()) return;
+    if (editingFolder) {
+      await supabase.from("folders").update({ name: folderName.trim(), color: folderColor }).eq("id", editingFolder.id);
+    } else {
+      await supabase.from("folders").insert({ name: folderName.trim(), color: folderColor, user_id: user!.id });
+    }
+    setFolderDialogOpen(false);
+    fetchAll();
+  };
+
+  const handleDeleteFolder = (folderId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    showConfirm("Ordner löschen?", "Der Ordner wird gelöscht. Die enthaltenen PDFs werden nicht gelöscht, sondern nur aus dem Ordner entfernt.", async () => {
+      // Unassign PDFs first
+      await supabase.from("pdf_sets").update({ folder_id: null }).eq("folder_id", folderId);
+      await supabase.from("folders").delete().eq("id", folderId);
+      fetchAll();
+      toast({ title: "Ordner gelöscht" });
+    });
+  };
+
+  // Move PDF to folder
+  const openMoveDialog = (pdfId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMovingPdfId(pdfId);
+    setMoveDialogOpen(true);
+  };
+
+  const handleMovePdf = async (folderId: string | null) => {
+    if (!movingPdfId) return;
+    await supabase.from("pdf_sets").update({ folder_id: folderId }).eq("id", movingPdfId);
+    setMoveDialogOpen(false);
+    setMovingPdfId(null);
+    fetchAll();
+  };
+
+  // Soft-delete
   const handleDeletePdf = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     showConfirm("In Papierkorb verschieben?", "Der Foliensatz wird in den Papierkorb verschoben.", async () => {
       await supabase.from("pdf_sets").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       fetchAll();
       if (selected?.pdfSetId === id) onNewUpload();
-      toast({ title: "In Papierkorb verschoben", description: "Der Foliensatz kann wiederhergestellt werden." });
+      toast({ title: "In Papierkorb verschoben" });
     });
   };
 
-  // Restore from trash
   const handleRestorePdf = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     await supabase.from("pdf_sets").update({ deleted_at: null }).eq("id", id);
     fetchAll();
-    toast({ title: "Wiederhergestellt", description: "Der Foliensatz wurde wiederhergestellt." });
+    toast({ title: "Wiederhergestellt" });
   };
 
-  // Permanent delete
   const handlePermanentDeletePdf = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    showConfirm("Endgültig löschen?", "Der Foliensatz wird unwiderruflich entfernt. Diese Aktion kann nicht rückgängig gemacht werden.", async () => {
+    showConfirm("Endgültig löschen?", "Der Foliensatz wird unwiderruflich entfernt.", async () => {
       await supabase.from("pdf_sets").delete().eq("id", id);
       fetchAll();
-      toast({ title: "Endgültig gelöscht", description: "Der Foliensatz wurde unwiderruflich entfernt." });
+      toast({ title: "Endgültig gelöscht" });
     });
   };
 
@@ -162,7 +263,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   };
 
   const handleEmptyTrash = () => {
-    showConfirm("Papierkorb leeren?", "Alle Elemente im Papierkorb werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.", async () => {
+    showConfirm("Papierkorb leeren?", "Alle Elemente im Papierkorb werden unwiderruflich gelöscht.", async () => {
       const trashPdfIds = trashedSets.map((s) => s.id);
       const trashFcIds = trashedFcSets.map((s) => s.id);
       const trashMcIds = trashedMcSets.map((s) => s.id);
@@ -173,15 +274,120 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
       ]);
       fetchAll();
       setTrashOpen(false);
-      toast({ title: "Papierkorb geleert", description: "Alle gelöschten Elemente wurden endgültig entfernt." });
+      toast({ title: "Papierkorb geleert" });
     });
   };
 
   const activeSets = sets.filter((s) => !s.deleted_at);
-  const trashedSets = sets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
-  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
-  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
+  const trashedSets = sets.filter((s) => !!s.deleted_at);
+  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
+  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
   const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
+
+  const unfolderedSets = activeSets.filter((s) => !s.folder_id);
+
+  // Render a single PDF item
+  const renderPdfItem = (set: PdfSet) => {
+    const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
+    const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
+    const isExpanded = expandedPdf === set.id;
+
+    return (
+      <SidebarMenuItem key={set.id}>
+        <Collapsible open={isExpanded} onOpenChange={(o) => setExpandedPdf(o ? set.id : null)}>
+          <CollapsibleTrigger asChild>
+            <SidebarMenuButton className="group">
+              <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
+              <FileText className="w-4 h-4 shrink-0" />
+              <span className="truncate flex-1">{set.name}</span>
+              <div className="flex items-center gap-0.5 shrink-0">
+                <button
+                  onClick={(e) => openMoveDialog(set.id, e)}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  title="In Ordner verschieben"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={(e) => handleDeletePdf(set.id, e)}
+                  className="text-muted-foreground hover:text-destructive transition-colors"
+                  title="In Papierkorb verschieben"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </SidebarMenuButton>
+          </CollapsibleTrigger>
+
+          <CollapsibleContent>
+            <div className="ml-5 border-l border-border pl-2 space-y-0.5 py-1">
+              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 px-2 py-1">
+                <Layers className="w-3 h-3" /> Karteikarten
+              </span>
+              {pdfFcSets.map((fc) => (
+                <button
+                  key={fc.id}
+                  onClick={() => onSelect({ pdfSetId: set.id, type: "flashcards", setId: fc.id })}
+                  className={cn(
+                    "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
+                    selected?.setId === fc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
+                  )}
+                >
+                  <span className="truncate flex-1">{fc.name}</span>
+                  <button
+                    onClick={(e) => handleDeleteSubSet("flashcards", fc.id, e)}
+                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </button>
+              ))}
+              {pdfFcSets.length === 0 && (
+                <button
+                  onClick={() => onRegenerate(set.id, "flashcards")}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Erstellen</span>
+                </button>
+              )}
+
+              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 px-2 py-1 mt-1">
+                <ListChecks className="w-3 h-3" /> MC-Fragen
+              </span>
+              {pdfMcSets.map((mc) => (
+                <button
+                  key={mc.id}
+                  onClick={() => onSelect({ pdfSetId: set.id, type: "mc", setId: mc.id })}
+                  className={cn(
+                    "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
+                    selected?.setId === mc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
+                  )}
+                >
+                  <span className="truncate flex-1">{mc.name}</span>
+                  <button
+                    onClick={(e) => handleDeleteSubSet("mc", mc.id, e)}
+                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </button>
+              ))}
+              {pdfMcSets.length === 0 && (
+                <button
+                  onClick={() => onRegenerate(set.id, "mc")}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Erstellen</span>
+                </button>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </SidebarMenuItem>
+    );
+  };
 
   return (
     <>
@@ -194,11 +400,12 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         <AlertDialogFooter>
           <AlertDialogCancel>Abbrechen</AlertDialogCancel>
           <AlertDialogAction onClick={() => { confirmDialog.onConfirm(); setConfirmDialog((prev) => ({ ...prev, open: false })); }}>
-            Löschen
+            Bestätigen
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
@@ -219,7 +426,12 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                   <span>Neue PDF</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {/* Trash button opens dialog */}
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={openCreateFolder} className="text-primary">
+                  <FolderPlus className="w-4 h-4" />
+                  <span>Neuer Ordner</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={() => setTrashOpen(true)} className="w-full text-muted-foreground">
                   <Trash className="w-4 h-4 shrink-0" />
@@ -240,101 +452,62 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
           <SidebarGroupContent>
             <ScrollArea className="flex-1">
               <SidebarMenu>
-                {activeSets.map((set) => {
-                  const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
-                  const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
-                  const isExpanded = expandedPdf === set.id;
+                {/* Folders */}
+                {folders.map((folder) => {
+                  const folderSets = activeSets.filter((s) => s.folder_id === folder.id);
+                  const isExpanded = expandedFolders.has(folder.id);
+                  const colorCls = getColorClasses(folder.color);
 
                   return (
-                    <SidebarMenuItem key={set.id}>
-                      <Collapsible open={isExpanded} onOpenChange={(o) => setExpandedPdf(o ? set.id : null)}>
+                    <SidebarMenuItem key={folder.id}>
+                      <Collapsible open={isExpanded} onOpenChange={() => toggleFolder(folder.id)}>
                         <CollapsibleTrigger asChild>
-                          <SidebarMenuButton className="group">
-                            <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
-                            <FileText className="w-4 h-4 shrink-0" />
-                            <span className="truncate flex-1">{set.name}</span>
-                            <button
-                              onClick={(e) => handleDeletePdf(set.id, e)}
-                              className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                              title="In Papierkorb verschieben"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </SidebarMenuButton>
+                          <div className={cn("rounded-md mx-1 mb-1", colorCls.bg)}>
+                            <SidebarMenuButton className={cn("group", colorCls.text)}>
+                              <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
+                              <FolderOpen className="w-4 h-4 shrink-0" />
+                              <span className="truncate flex-1 font-medium">{folder.name}</span>
+                              <span className="text-xs opacity-60 shrink-0">{folderSets.length}</span>
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                  onClick={(e) => openEditFolder(folder, e)}
+                                  className="opacity-60 hover:opacity-100 transition-opacity"
+                                  title="Ordner bearbeiten"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={(e) => handleDeleteFolder(folder.id, e)}
+                                  className="opacity-60 hover:opacity-100 transition-opacity"
+                                  title="Ordner löschen"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </SidebarMenuButton>
+                          </div>
                         </CollapsibleTrigger>
-
                         <CollapsibleContent>
-                          <div className="ml-5 border-l border-border pl-2 space-y-0.5 py-1">
-                            {/* Flashcard sets */}
-                            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 px-2 py-1">
-                              <Layers className="w-3 h-3" /> Karteikarten
-                            </span>
-                            {pdfFcSets.map((fc) => (
-                              <button
-                                key={fc.id}
-                                onClick={() => onSelect({ pdfSetId: set.id, type: "flashcards", setId: fc.id })}
-                                className={cn(
-                                  "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
-                                  selected?.setId === fc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
-                                )}
-                              >
-                                <span className="truncate flex-1">{fc.name}</span>
-                                <button
-                                  onClick={(e) => handleDeleteSubSet("flashcards", fc.id, e)}
-                                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </button>
-                            ))}
-                            {pdfFcSets.length === 0 && (
-                              <button
-                                onClick={() => onRegenerate(set.id, "flashcards")}
-                                className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
-                              >
-                                <Plus className="w-3 h-3" />
-                                <span>Erstellen</span>
-                              </button>
+                          <div className={cn("rounded-b-md mx-1 mb-1 px-1 pb-1", colorCls.bg, "bg-opacity-50")}>
+                            {folderSets.length === 0 && (
+                              <p className={cn("text-xs px-3 py-2", colorCls.text, "opacity-60")}>
+                                Ordner ist leer
+                              </p>
                             )}
-
-                            {/* MC sets */}
-                            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 px-2 py-1 mt-1">
-                              <ListChecks className="w-3 h-3" /> MC-Fragen
-                            </span>
-                            {pdfMcSets.map((mc) => (
-                              <button
-                                key={mc.id}
-                                onClick={() => onSelect({ pdfSetId: set.id, type: "mc", setId: mc.id })}
-                                className={cn(
-                                  "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
-                                  selected?.setId === mc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
-                                )}
-                              >
-                                <span className="truncate flex-1">{mc.name}</span>
-                                <button
-                                  onClick={(e) => handleDeleteSubSet("mc", mc.id, e)}
-                                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </button>
-                            ))}
-                            {pdfMcSets.length === 0 && (
-                              <button
-                                onClick={() => onRegenerate(set.id, "mc")}
-                                className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
-                              >
-                                <Plus className="w-3 h-3" />
-                                <span>Erstellen</span>
-                              </button>
-                            )}
+                            <SidebarMenu>
+                              {folderSets.map(renderPdfItem)}
+                            </SidebarMenu>
                           </div>
                         </CollapsibleContent>
                       </Collapsible>
                     </SidebarMenuItem>
                   );
                 })}
-                {activeSets.length === 0 && (
+
+                {/* Unfoldered PDFs */}
+                {unfolderedSets.map(renderPdfItem)}
+
+                {activeSets.length === 0 && folders.length === 0 && (
                   <p className="text-xs text-muted-foreground px-3 py-2">
                     Noch keine Foliensätze hochgeladen.
                   </p>
@@ -343,8 +516,6 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             </ScrollArea>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {/* Trash section moved to top */}
       </SidebarContent>
 
       <SidebarFooter className="p-3">
@@ -355,6 +526,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
       </SidebarFooter>
     </Sidebar>
 
+    {/* Trash Dialog */}
     <Dialog open={trashOpen} onOpenChange={setTrashOpen}>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -374,17 +546,13 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
           {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
           )}
-
-          {/* Trashed PDF sets */}
           {trashedSets.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
                 <FileText className="w-3.5 h-3.5" /> Foliensätze
               </p>
               {trashedSets.map((set) => {
-                const daysAgo = set.deleted_at
-                  ? Math.floor((Date.now() - new Date(set.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
-                  : 0;
+                const daysAgo = set.deleted_at ? Math.floor((Date.now() - new Date(set.deleted_at).getTime()) / (1000 * 60 * 60 * 24)) : 0;
                 return (
                   <div key={set.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
                     <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
@@ -405,8 +573,6 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               })}
             </div>
           )}
-
-          {/* Trashed flashcard sets */}
           {trashedFcSets.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
@@ -414,9 +580,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               </p>
               {trashedFcSets.map((fc) => {
                 const parentName = sets.find((s) => s.id === fc.pdf_set_id)?.name ?? "";
-                const daysAgo = fc.deleted_at
-                  ? Math.floor((Date.now() - new Date(fc.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
-                  : 0;
+                const daysAgo = fc.deleted_at ? Math.floor((Date.now() - new Date(fc.deleted_at).getTime()) / (1000 * 60 * 60 * 24)) : 0;
                 return (
                   <div key={fc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
                     <Layers className="w-4 h-4 shrink-0 text-muted-foreground" />
@@ -437,8 +601,6 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               })}
             </div>
           )}
-
-          {/* Trashed MC sets */}
           {trashedMcSets.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
@@ -446,9 +608,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               </p>
               {trashedMcSets.map((mc) => {
                 const parentName = sets.find((s) => s.id === mc.pdf_set_id)?.name ?? "";
-                const daysAgo = mc.deleted_at
-                  ? Math.floor((Date.now() - new Date(mc.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
-                  : 0;
+                const daysAgo = mc.deleted_at ? Math.floor((Date.now() - new Date(mc.deleted_at).getTime()) / (1000 * 60 * 60 * 24)) : 0;
                 return (
                   <div key={mc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
                     <ListChecks className="w-4 h-4 shrink-0 text-muted-foreground" />
@@ -468,6 +628,81 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 );
               })}
             </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+
+    {/* Folder Create/Edit Dialog */}
+    <Dialog open={folderDialogOpen} onOpenChange={setFolderDialogOpen}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{editingFolder ? "Ordner bearbeiten" : "Neuer Ordner"}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="folder-name">Name</Label>
+            <Input
+              id="folder-name"
+              value={folderName}
+              onChange={(e) => setFolderName(e.target.value)}
+              placeholder="z.B. Semester 1"
+              onKeyDown={(e) => e.key === "Enter" && handleSaveFolder()}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Farbe</Label>
+            <div className="flex flex-wrap gap-2">
+              {FOLDER_COLORS.map((c) => (
+                <button
+                  key={c.value}
+                  onClick={() => setFolderColor(c.value)}
+                  className={cn(
+                    "w-8 h-8 rounded-md border-2 transition-all",
+                    c.bg,
+                    folderColor === c.value ? "border-foreground scale-110" : "border-transparent"
+                  )}
+                  title={c.label}
+                />
+              ))}
+            </div>
+          </div>
+          <Button onClick={handleSaveFolder} className="w-full" disabled={!folderName.trim()}>
+            {editingFolder ? "Speichern" : "Erstellen"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+
+    {/* Move to Folder Dialog */}
+    <Dialog open={moveDialogOpen} onOpenChange={setMoveDialogOpen}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>In Ordner verschieben</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-2">
+          <button
+            onClick={() => handleMovePdf(null)}
+            className="w-full text-left px-3 py-2.5 rounded-md border border-border hover:bg-muted/50 text-sm flex items-center gap-2"
+          >
+            <FileText className="w-4 h-4 text-muted-foreground" />
+            Kein Ordner (Hauptebene)
+          </button>
+          {folders.map((folder) => {
+            const colorCls = getColorClasses(folder.color);
+            return (
+              <button
+                key={folder.id}
+                onClick={() => handleMovePdf(folder.id)}
+                className={cn("w-full text-left px-3 py-2.5 rounded-md text-sm flex items-center gap-2", colorCls.bg, colorCls.text)}
+              >
+                <FolderOpen className="w-4 h-4" />
+                {folder.name}
+              </button>
+            );
+          })}
+          {folders.length === 0 && (
+            <p className="text-xs text-muted-foreground text-center py-3">Erstelle zuerst einen Ordner.</p>
           )}
         </div>
       </DialogContent>

@@ -19,7 +19,7 @@ interface AiChatProps {
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;
 
-export function AiChat({ context, showHint }: AiChatProps) {
+export function AiChat({ context, hintTrigger }: AiChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");

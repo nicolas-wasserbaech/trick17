@@ -226,18 +226,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                         <CollapsibleContent>
                           <div className="ml-5 border-l border-border pl-2 space-y-0.5 py-1">
                             {/* Flashcard sets */}
-                            <div className="flex items-center justify-between px-2 py-1">
-                              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-                                <Layers className="w-3 h-3" /> Karteikarten
-                              </span>
-                              <button
-                                onClick={() => onRegenerate(set.id, "flashcards")}
-                                className="text-muted-foreground hover:text-primary"
-                                title="Neue Karteikarten generieren"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                              </button>
-                            </div>
+                            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 px-2 py-1">
+                              <Layers className="w-3 h-3" /> Karteikarten
+                            </span>
                             {pdfFcSets.map((fc) => (
                               <button
                                 key={fc.id}

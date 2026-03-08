@@ -286,6 +286,49 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const unfolderedSets = activeSets.filter((s) => !s.folder_id);
 
+  // Drag & drop state
+  const [draggedPdfId, setDraggedPdfId] = useState<string | null>(null);
+  const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
+  const [dragOverRoot, setDragOverRoot] = useState(false);
+
+  const handleDragStart = (e: React.DragEvent, pdfId: string) => {
+    e.dataTransfer.setData("text/plain", pdfId);
+    e.dataTransfer.effectAllowed = "move";
+    setDraggedPdfId(pdfId);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedPdfId(null);
+    setDragOverFolderId(null);
+    setDragOverRoot(false);
+  };
+
+  const handleDropOnFolder = async (e: React.DragEvent, folderId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const pdfId = e.dataTransfer.getData("text/plain");
+    if (pdfId) {
+      await supabase.from("pdf_sets").update({ folder_id: folderId }).eq("id", pdfId);
+      fetchAll();
+      toast({ title: "Verschoben" });
+    }
+    setDragOverFolderId(null);
+    setDraggedPdfId(null);
+  };
+
+  const handleDropOnRoot = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const pdfId = e.dataTransfer.getData("text/plain");
+    if (pdfId) {
+      await supabase.from("pdf_sets").update({ folder_id: null }).eq("id", pdfId);
+      fetchAll();
+      toast({ title: "Aus Ordner entfernt" });
+    }
+    setDragOverRoot(false);
+    setDraggedPdfId(null);
+  };
+
   // Render a single PDF item
   const renderPdfItem = (set: PdfSet) => {
     const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
@@ -295,29 +338,36 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     return (
       <SidebarMenuItem key={set.id}>
         <Collapsible open={isExpanded} onOpenChange={(o) => setExpandedPdf(o ? set.id : null)}>
-          <CollapsibleTrigger asChild>
-            <SidebarMenuButton className="group">
-              <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
-              <FileText className="w-4 h-4 shrink-0" />
-              <span className="truncate flex-1">{set.name}</span>
-              <div className="flex items-center gap-0.5 shrink-0">
-                <button
-                  onClick={(e) => openMoveDialog(set.id, e)}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  title="In Ordner verschieben"
-                >
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={(e) => handleDeletePdf(set.id, e)}
-                  className="text-muted-foreground hover:text-destructive transition-colors"
-                  title="In Papierkorb verschieben"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </SidebarMenuButton>
-          </CollapsibleTrigger>
+          <div
+            className="flex items-center"
+            draggable
+            onDragStart={(e) => handleDragStart(e, set.id)}
+            onDragEnd={handleDragEnd}
+          >
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton className="flex-1">
+                <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
+                <FileText className="w-4 h-4 shrink-0" />
+                <span className="truncate flex-1">{set.name}</span>
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <div className="flex items-center gap-0.5 shrink-0 pr-2">
+              <button
+                onClick={(e) => { e.stopPropagation(); openMoveDialog(set.id, e); }}
+                className="text-muted-foreground hover:text-foreground transition-colors p-0.5"
+                title="In Ordner verschieben"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleDeletePdf(set.id, e); }}
+                className="text-muted-foreground hover:text-destructive transition-colors p-0.5"
+                title="In Papierkorb verschieben"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
 
           <CollapsibleContent>
             <div className="ml-5 border-l border-border pl-2 space-y-0.5 py-1">
@@ -325,22 +375,22 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <Layers className="w-3 h-3" /> Karteikarten
               </span>
               {pdfFcSets.map((fc) => (
-                <button
+                <div
                   key={fc.id}
                   onClick={() => onSelect({ pdfSetId: set.id, type: "flashcards", setId: fc.id })}
                   className={cn(
-                    "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
+                    "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 cursor-pointer hover:bg-muted/50",
                     selected?.setId === fc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
                   )}
                 >
                   <span className="truncate flex-1">{fc.name}</span>
                   <button
-                    onClick={(e) => handleDeleteSubSet("flashcards", fc.id, e)}
-                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                    onClick={(e) => { e.stopPropagation(); handleDeleteSubSet("flashcards", fc.id, e); }}
+                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
-                </button>
+                </div>
               ))}
               {pdfFcSets.length === 0 && (
                 <button
@@ -356,22 +406,22 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <ListChecks className="w-3 h-3" /> MC-Fragen
               </span>
               {pdfMcSets.map((mc) => (
-                <button
+                <div
                   key={mc.id}
                   onClick={() => onSelect({ pdfSetId: set.id, type: "mc", setId: mc.id })}
                   className={cn(
-                    "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 group/item hover:bg-muted/50",
+                    "w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 cursor-pointer hover:bg-muted/50",
                     selected?.setId === mc.id && "bg-sidebar-accent text-sidebar-accent-foreground"
                   )}
                 >
                   <span className="truncate flex-1">{mc.name}</span>
                   <button
-                    onClick={(e) => handleDeleteSubSet("mc", mc.id, e)}
-                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                    onClick={(e) => { e.stopPropagation(); handleDeleteSubSet("mc", mc.id, e); }}
+                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
-                </button>
+                </div>
               ))}
               {pdfMcSets.length === 0 && (
                 <button

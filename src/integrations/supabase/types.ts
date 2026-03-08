@@ -156,6 +156,7 @@ export type Database = {
       pdf_sets: {
         Row: {
           created_at: string
+          deleted_at: string | null
           extracted_text: string | null
           id: string
           name: string
@@ -163,6 +164,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           extracted_text?: string | null
           id?: string
           name: string
@@ -170,6 +172,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           extracted_text?: string | null
           id?: string
           name?: string

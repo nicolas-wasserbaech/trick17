@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Flashcard } from "./Flashcard";
 import { Button } from "./ui/button";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { Progress } from "./ui/progress";
 
@@ -14,9 +14,11 @@ interface FlashcardDeckProps {
   cards: Card[];
   onReset: () => void;
   onIndexChange?: (index: number) => void;
+  onRegenerate?: () => void;
+  isRegenerating?: boolean;
 }
 
-export function FlashcardDeck({ cards, onReset, onIndexChange }: FlashcardDeckProps) {
+export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isRegenerating }: FlashcardDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const updateIndex = (newIndex: number) => {
@@ -39,9 +41,15 @@ export function FlashcardDeck({ cards, onReset, onIndexChange }: FlashcardDeckPr
         <h2 className="font-display font-semibold text-foreground">
           {cards.length} Karteikarten
         </h2>
-        <Button variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground">
-          <RotateCcw className="w-4 h-4 mr-1" />
-          Neue PDF
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onRegenerate}
+          disabled={isRegenerating}
+          className="text-muted-foreground"
+        >
+          <RefreshCw className={`w-4 h-4 mr-1 ${isRegenerating ? "animate-spin" : ""}`} />
+          {isRegenerating ? "Generiere…" : "Neue Karteikarten"}
         </Button>
       </div>
 

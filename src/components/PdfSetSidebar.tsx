@@ -344,5 +344,6 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         </Button>
       </SidebarFooter>
     </Sidebar>
+    </>
   );
 }

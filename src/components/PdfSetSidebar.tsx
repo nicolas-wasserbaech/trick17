@@ -161,10 +161,26 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     });
   };
 
+  const handleEmptyTrash = () => {
+    showConfirm("Papierkorb leeren?", "Alle Elemente im Papierkorb werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.", async () => {
+      const trashPdfIds = trashedSets.map((s) => s.id);
+      const trashFcIds = trashedFcSets.map((s) => s.id);
+      const trashMcIds = trashedMcSets.map((s) => s.id);
+      await Promise.all([
+        ...(trashPdfIds.length ? [supabase.from("pdf_sets").delete().in("id", trashPdfIds)] : []),
+        ...(trashFcIds.length ? [supabase.from("flashcard_sets").delete().in("id", trashFcIds)] : []),
+        ...(trashMcIds.length ? [supabase.from("mc_question_sets").delete().in("id", trashMcIds)] : []),
+      ]);
+      fetchAll();
+      setTrashOpen(false);
+      toast({ title: "Papierkorb geleert", description: "Alle gelöschten Elemente wurden endgültig entfernt." });
+    });
+  };
+
   const activeSets = sets.filter((s) => !s.deleted_at);
-  const trashedSets = sets.filter((s) => !!s.deleted_at);
-  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
-  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
+  const trashedSets = sets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
+  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
+  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at).sort((a, b) => new Date(a.deleted_at!).getTime() - new Date(b.deleted_at!).getTime());
   const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
 
   return (
@@ -347,6 +363,13 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             Papierkorb
           </DialogTitle>
         </DialogHeader>
+        <p className="text-xs text-muted-foreground mb-3">Elemente werden nach 30 Tagen automatisch gelöscht.</p>
+        {totalTrashed > 0 && (
+          <Button variant="destructive" size="sm" className="w-full mb-3" onClick={handleEmptyTrash}>
+            <Trash2 className="w-4 h-4 mr-1.5" />
+            Papierkorb leeren ({totalTrashed})
+          </Button>
+        )}
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
           {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>

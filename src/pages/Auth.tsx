@@ -78,11 +78,6 @@ export default function Auth() {
                 ? "Melde dich an, um deine Foliensätze zu verwalten."
                 : "Erstelle ein Konto, um loszulegen."}
           </p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {isLogin ? "Melde dich an, um deine Foliensätze zu verwalten." : "Erstelle ein Konto, um loszulegen."}
-          </p>
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">E-Mail</Label>
@@ -95,31 +90,61 @@ export default function Auth() {
               placeholder="name@beispiel.de"
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Passwort</Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              placeholder="••••••••"
-            />
-          </div>
+          {!isForgotPassword && (
+            <div className="space-y-2">
+              <Label htmlFor="password">Passwort</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                placeholder="••••••••"
+              />
+            </div>
+          )}
+          {isLogin && !isForgotPassword && (
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => setIsForgotPassword(true)}
+                className="text-sm text-primary hover:underline"
+              >
+                Passwort vergessen?
+              </button>
+            </div>
+          )}
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Laden…" : isLogin ? "Anmelden" : "Registrieren"}
+            {loading
+              ? "Laden…"
+              : isForgotPassword
+                ? "Reset-Link senden"
+                : isLogin
+                  ? "Anmelden"
+                  : "Registrieren"}
           </Button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
-          {isLogin ? "Noch kein Konto?" : "Bereits registriert?"}{" "}
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-primary hover:underline font-medium"
-          >
-            {isLogin ? "Registrieren" : "Anmelden"}
-          </button>
+          {isForgotPassword ? (
+            <button
+              onClick={() => setIsForgotPassword(false)}
+              className="text-primary hover:underline font-medium"
+            >
+              Zurück zur Anmeldung
+            </button>
+          ) : (
+            <>
+              {isLogin ? "Noch kein Konto?" : "Bereits registriert?"}{" "}
+              <button
+                onClick={() => setIsLogin(!isLogin)}
+                className="text-primary hover:underline font-medium"
+              >
+                {isLogin ? "Registrieren" : "Anmelden"}
+              </button>
+            </>
+          )}
         </p>
       </motion.div>
     </div>

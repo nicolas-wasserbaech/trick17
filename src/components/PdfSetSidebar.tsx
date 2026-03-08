@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {
@@ -272,7 +272,13 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                               </button>
                             ))}
                             {pdfFcSets.length === 0 && (
-                              <p className="text-xs text-muted-foreground/60 px-2 py-1">Keine</p>
+                              <button
+                                onClick={() => onRegenerate(set.id, "flashcards")}
+                                className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Erstellen</span>
+                              </button>
                             )}
 
                             {/* MC sets */}
@@ -298,7 +304,13 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                               </button>
                             ))}
                             {pdfMcSets.length === 0 && (
-                              <p className="text-xs text-muted-foreground/60 px-2 py-1">Keine</p>
+                              <button
+                                onClick={() => onRegenerate(set.id, "mc")}
+                                className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Erstellen</span>
+                              </button>
                             )}
                           </div>
                         </CollapsibleContent>

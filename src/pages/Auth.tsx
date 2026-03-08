@@ -69,8 +69,15 @@ export default function Auth() {
             <img src={trick17Logo} alt="Trick17 Logo" className="w-16 h-16" />
           </div>
           <h1 className="text-2xl font-display font-bold text-foreground">
-            {isLogin ? "Anmelden" : "Registrieren"}
+            {isForgotPassword ? "Passwort vergessen" : isLogin ? "Anmelden" : "Registrieren"}
           </h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {isForgotPassword
+              ? "Gib deine E-Mail ein, um einen Reset-Link zu erhalten."
+              : isLogin
+                ? "Melde dich an, um deine Foliensätze zu verwalten."
+                : "Erstelle ein Konto, um loszulegen."}
+          </p>
           <p className="text-muted-foreground mt-1 text-sm">
             {isLogin ? "Melde dich an, um deine Foliensätze zu verwalten." : "Erstelle ein Konto, um loszulegen."}
           </p>

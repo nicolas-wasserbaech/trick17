@@ -137,7 +137,6 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
           </div>
         </div>
 
-        <Progress value={progress} className="h-1.5" />
 
         <div className="rounded-lg bg-card border border-border p-6 space-y-5">
           <p className="text-sm text-muted-foreground font-display">

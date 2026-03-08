@@ -231,7 +231,7 @@ const Index = () => {
               src={trick17Logo}
               alt="Trick17 Logo"
               className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={() => { signOut(); navigate("/"); }}
+              onClick={() => navigate("/")}
             />
             <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
           </header>

@@ -547,7 +547,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Hochgeladen</SidebarGroupLabel>
+          <SidebarGroupLabel>Foliensätze</SidebarGroupLabel>
           <SidebarGroupContent>
             <ScrollArea className="flex-1">
               <SidebarMenu>

@@ -192,13 +192,27 @@ export function AiChat({ context, showHint }: AiChatProps) {
         )}
       </AnimatePresence>
 
-      <Button
-        onClick={() => setOpen(!open)}
-        size="icon"
-        className="fixed bottom-4 right-4 z-50 h-12 w-12 rounded-full shadow-lg"
-      >
-        {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-      </Button>
+      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2">
+        <AnimatePresence>
+          {hintVisible && !open && (
+            <motion.div
+              initial={{ opacity: 0, x: 10, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 10, scale: 0.9 }}
+              className="bg-card border border-border rounded-lg px-3 py-1.5 shadow-lg"
+            >
+              <span className="text-sm font-display font-medium text-foreground whitespace-nowrap">KI-Chat</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <Button
+          onClick={() => { setOpen(!open); setHintVisible(false); }}
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-lg"
+        >
+          {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+        </Button>
+      </div>
     </>
   );
 }

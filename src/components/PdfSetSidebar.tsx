@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {

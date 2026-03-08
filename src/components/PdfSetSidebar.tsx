@@ -208,9 +208,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <SidebarMenuButton onClick={() => setTrashOpen(true)} className="w-full text-muted-foreground">
                   <Trash className="w-4 h-4 shrink-0" />
                   <span className="flex-1 text-left">Papierkorb</span>
-                  {trashedSets.length > 0 && (
+                  {totalTrashed > 0 && (
                     <span className="text-xs bg-muted rounded-full px-1.5 py-0.5 shrink-0">
-                      {trashedSets.length}
+                      {totalTrashed}
                     </span>
                   )}
                 </SidebarMenuButton>

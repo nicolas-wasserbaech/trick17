@@ -217,28 +217,28 @@ const Index = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
-        <PdfSetSidebar
-          selected={selected}
-          onSelect={loadSubSet}
-          onNewUpload={handleReset}
-          onRegenerate={handleRegenerate}
-          refreshTrigger={refreshTrigger}
-        />
+      <div className="min-h-screen flex flex-col w-full">
+        <header className="h-14 flex items-center border-b border-border px-4 gap-3 shrink-0">
+          <SidebarTrigger />
+          <img
+            src={trick17Logo}
+            alt="Trick17 Logo"
+            className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => navigate("/")}
+          />
+          <span className="font-display font-semibold text-foreground text-sm cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
+        </header>
 
-        <div className="flex-1 flex flex-col">
-          <header className="h-14 flex items-center border-b border-border px-4 gap-3">
-            <SidebarTrigger />
-            <img
-              src={trick17Logo}
-              alt="Trick17 Logo"
-              className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={() => navigate("/")}
-            />
-            <span className="font-display font-semibold text-foreground text-sm cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
-          </header>
+        <div className="flex-1 flex w-full overflow-hidden">
+          <PdfSetSidebar
+            selected={selected}
+            onSelect={loadSubSet}
+            onNewUpload={handleReset}
+            onRegenerate={handleRegenerate}
+            refreshTrigger={refreshTrigger}
+          />
 
-          <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <main className="flex-1 flex items-center justify-center px-4 py-12 overflow-y-auto">
             {hasContent ? (
               selected?.type === "flashcards" && cards ? (
                 <FlashcardDeck

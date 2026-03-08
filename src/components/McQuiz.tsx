@@ -61,8 +61,14 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
     if (idx < 0 || idx >= questions.length) return;
     setCurrentIndex(idx);
     onIndexChange?.(idx);
-    setSelected([]);
-    setSubmitted(false);
+    const prevResult = results.get(idx);
+    if (prevResult) {
+      setSelected(prevResult.selectedIndices);
+      setSubmitted(true);
+    } else {
+      setSelected([]);
+      setSubmitted(false);
+    }
   };
 
   const toggleOption = (idx: number) => {

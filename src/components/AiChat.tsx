@@ -19,13 +19,23 @@ interface AiChatProps {
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;
 
-export function AiChat({ context }: AiChatProps) {
+export function AiChat({ context, showHint }: AiChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [hintVisible, setHintVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Show hint tooltip when showHint changes to true
+  useEffect(() => {
+    if (showHint && !open) {
+      setHintVisible(true);
+      const timer = setTimeout(() => setHintVisible(false), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [showHint]);
 
   useEffect(() => {
     if (scrollRef.current) {

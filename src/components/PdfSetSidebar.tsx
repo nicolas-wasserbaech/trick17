@@ -64,6 +64,12 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const [mcSets, setMcSets] = useState<SubSet[]>([]);
   const [expandedPdf, setExpandedPdf] = useState<string | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  }>({ open: false, title: "", description: "", onConfirm: () => {} });
   const { user, signOut } = useAuth();
   const { toast } = useToast();
 
@@ -86,13 +92,19 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     if (selected) setExpandedPdf(selected.pdfSetId);
   }, [selected]);
 
+  const showConfirm = (title: string, description: string, onConfirm: () => void) => {
+    setConfirmDialog({ open: true, title, description, onConfirm });
+  };
+
   // Soft-delete: set deleted_at timestamp
-  const handleDeletePdf = async (id: string, e: React.MouseEvent) => {
+  const handleDeletePdf = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await supabase.from("pdf_sets").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-    fetchAll();
-    if (selected?.pdfSetId === id) onNewUpload();
-    toast({ title: "In Papierkorb verschoben", description: "Der Foliensatz kann wiederhergestellt werden." });
+    showConfirm("In Papierkorb verschieben?", "Der Foliensatz wird in den Papierkorb verschoben.", async () => {
+      await supabase.from("pdf_sets").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+      fetchAll();
+      if (selected?.pdfSetId === id) onNewUpload();
+      toast({ title: "In Papierkorb verschoben", description: "Der Foliensatz kann wiederhergestellt werden." });
+    });
   };
 
   // Restore from trash
@@ -104,25 +116,45 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   };
 
   // Permanent delete
-  const handlePermanentDeletePdf = async (id: string, e: React.MouseEvent) => {
+  const handlePermanentDeletePdf = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await supabase.from("pdf_sets").delete().eq("id", id);
-    fetchAll();
-    toast({ title: "Endgültig gelöscht", description: "Der Foliensatz wurde unwiderruflich entfernt." });
+    showConfirm("Endgültig löschen?", "Der Foliensatz wird unwiderruflich entfernt. Diese Aktion kann nicht rückgängig gemacht werden.", async () => {
+      await supabase.from("pdf_sets").delete().eq("id", id);
+      fetchAll();
+      toast({ title: "Endgültig gelöscht", description: "Der Foliensatz wurde unwiderruflich entfernt." });
+    });
   };
 
-  const handleDeleteSubSet = async (type: "flashcards" | "mc", id: string, e: React.MouseEvent) => {
+  const handleDeleteSubSet = (type: "flashcards" | "mc", id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
-    await supabase.from(table).delete().eq("id", id);
-    fetchAll();
-    if (selected?.setId === id) onNewUpload();
+    const label = type === "flashcards" ? "Karteikarten-Satz" : "MC-Fragen-Satz";
+    showConfirm(`${label} löschen?`, `Der ${label} wird unwiderruflich gelöscht.`, async () => {
+      const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+      await supabase.from(table).delete().eq("id", id);
+      fetchAll();
+      if (selected?.setId === id) onNewUpload();
+    });
   };
 
   const activeSets = sets.filter((s) => !s.deleted_at);
   const trashedSets = sets.filter((s) => !!s.deleted_at);
 
   return (
+    <>
+    <AlertDialog open={confirmDialog.open} onOpenChange={(open) => setConfirmDialog((prev) => ({ ...prev, open }))}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{confirmDialog.title}</AlertDialogTitle>
+          <AlertDialogDescription>{confirmDialog.description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { confirmDialog.onConfirm(); setConfirmDialog((prev) => ({ ...prev, open: false })); }}>
+            Löschen
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">

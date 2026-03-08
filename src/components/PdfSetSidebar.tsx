@@ -336,48 +336,104 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-          {trashedSets.length === 0 && (
+          {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
           )}
-          {trashedSets.map((set) => {
-            const deletedDate = set.deleted_at ? new Date(set.deleted_at) : null;
-            const daysAgo = deletedDate
-              ? Math.floor((Date.now() - deletedDate.getTime()) / (1000 * 60 * 60 * 24))
-              : 0;
 
-            return (
-              <div
-                key={set.id}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30"
-              >
-                <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
-                <div className="flex-1 min-w-0">
-                  <span className="truncate block text-sm">{set.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0"
-                  onClick={(e) => handleRestorePdf(set.id, e)}
-                  title="Wiederherstellen"
-                >
-                  <Undo2 className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
-                  onClick={(e) => handlePermanentDeletePdf(set.id, e)}
-                  title="Endgültig löschen"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            );
-          })}
+          {/* Trashed PDF sets */}
+          {trashedSets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <FileText className="w-3.5 h-3.5" /> Foliensätze
+              </p>
+              {trashedSets.map((set) => {
+                const daysAgo = set.deleted_at
+                  ? Math.floor((Date.now() - new Date(set.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
+                  : 0;
+                return (
+                  <div key={set.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
+                    <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <span className="truncate block text-sm">{set.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={(e) => handleRestorePdf(set.id, e)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={(e) => handlePermanentDeletePdf(set.id, e)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Trashed flashcard sets */}
+          {trashedFcSets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <Layers className="w-3.5 h-3.5" /> Karteikarten-Sätze
+              </p>
+              {trashedFcSets.map((fc) => {
+                const parentName = sets.find((s) => s.id === fc.pdf_set_id)?.name ?? "";
+                const daysAgo = fc.deleted_at
+                  ? Math.floor((Date.now() - new Date(fc.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
+                  : 0;
+                return (
+                  <div key={fc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
+                    <Layers className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <span className="truncate block text-sm">{fc.name}</span>
+                      <span className="text-xs text-muted-foreground truncate block">
+                        {parentName} · gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleRestoreSubSet("flashcards", fc.id)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={() => handlePermanentDeleteSubSet("flashcards", fc.id)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Trashed MC sets */}
+          {trashedMcSets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <ListChecks className="w-3.5 h-3.5" /> MC-Fragen-Sätze
+              </p>
+              {trashedMcSets.map((mc) => {
+                const parentName = sets.find((s) => s.id === mc.pdf_set_id)?.name ?? "";
+                const daysAgo = mc.deleted_at
+                  ? Math.floor((Date.now() - new Date(mc.deleted_at).getTime()) / (1000 * 60 * 60 * 24))
+                  : 0;
+                return (
+                  <div key={mc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30">
+                    <ListChecks className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <span className="truncate block text-sm">{mc.name}</span>
+                      <span className="text-xs text-muted-foreground truncate block">
+                        {parentName} · gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleRestoreSubSet("mc", mc.id)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={() => handlePermanentDeleteSubSet("mc", mc.id)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

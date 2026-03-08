@@ -627,9 +627,8 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 {/* Unfoldered PDFs - drop zone to remove from folder */}
                 <div
                   className={cn(
-                    "transition-all rounded-md",
+                    "transition-all rounded-md min-h-[8px]",
                     draggedPdfId && dragOverRoot && "bg-muted ring-2 ring-primary ring-offset-1",
-                    draggedPdfId && !dragOverRoot && "border-dashed"
                   )}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -639,8 +638,27 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                   onDragLeave={() => setDragOverRoot(false)}
                   onDrop={handleDropOnRoot}
                 >
+                  {draggedPdfId && dragOverRoot && unfolderedSets.length === 0 && (
+                    <p className="text-xs text-primary font-medium px-3 py-2">Hier ablegen…</p>
+                  )}
                   {unfolderedSets.map(renderPdfItem)}
                 </div>
+
+                {/* Visible drop hint when dragging a foldered PDF */}
+                {draggedPdfId && activeSets.find(s => s.id === draggedPdfId)?.folder_id && !dragOverRoot && (
+                  <div
+                    className="mx-1 mt-1 border-2 border-dashed border-muted-foreground/30 rounded-md px-3 py-2 text-xs text-muted-foreground text-center cursor-default"
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      setDragOverRoot(true);
+                    }}
+                    onDragLeave={() => setDragOverRoot(false)}
+                    onDrop={handleDropOnRoot}
+                  >
+                    Hierhin ziehen, um aus Ordner zu entfernen
+                  </div>
+                )}
 
                 {activeSets.length === 0 && folders.length === 0 && (
                   <p className="text-xs text-muted-foreground px-3 py-2">

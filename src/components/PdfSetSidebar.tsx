@@ -304,6 +304,61 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         </Button>
       </SidebarFooter>
     </Sidebar>
+
+    <Dialog open={trashOpen} onOpenChange={setTrashOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Trash className="w-5 h-5" />
+            Papierkorb
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+          {trashedSets.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
+          )}
+          {trashedSets.map((set) => {
+            const deletedDate = set.deleted_at ? new Date(set.deleted_at) : null;
+            const daysAgo = deletedDate
+              ? Math.floor((Date.now() - deletedDate.getTime()) / (1000 * 60 * 60 * 24))
+              : 0;
+
+            return (
+              <div
+                key={set.id}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-border bg-muted/30"
+              >
+                <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />
+                <div className="flex-1 min-w-0">
+                  <span className="truncate block text-sm">{set.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0"
+                  onClick={(e) => handleRestorePdf(set.id, e)}
+                  title="Wiederherstellen"
+                >
+                  <Undo2 className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
+                  onClick={(e) => handlePermanentDeletePdf(set.id, e)}
+                  title="Endgültig löschen"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

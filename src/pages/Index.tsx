@@ -242,7 +242,13 @@ const Index = () => {
                   isRegenerating={isProcessing}
                 />
               ) : selected?.type === "mc" && mcQuestions ? (
-                <McQuiz questions={mcQuestions} onReset={handleReset} onIndexChange={setCurrentMcIndex} />
+                <McQuiz
+                  questions={mcQuestions}
+                  onReset={handleReset}
+                  onIndexChange={setCurrentMcIndex}
+                  onRegenerate={selected?.pdfSetId ? () => handleRegenerate(selected.pdfSetId, "mc") : undefined}
+                  isRegenerating={isProcessing}
+                />
               ) : (
                 <div className="text-center text-muted-foreground">
                   <p>Wähle einen Karteikarten- oder MC-Fragen-Satz in der Seitenleiste.</p>

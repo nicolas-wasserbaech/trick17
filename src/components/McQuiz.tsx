@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "./ui/button";
-import { ChevronLeft, ChevronRight, RotateCcw, Check, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Check, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { Progress } from "./ui/progress";
 import { cn } from "@/lib/utils";

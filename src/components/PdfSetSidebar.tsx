@@ -384,11 +384,11 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               </div>
             ) : (
               <>
-                <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="flex-1">
+                <CollapsibleTrigger asChild className="min-w-0 overflow-hidden">
+                  <SidebarMenuButton className="flex-1 min-w-0">
                     <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
                     <FileText className="w-4 h-4 shrink-0" />
-                    <span className="truncate flex-1">{set.name}</span>
+                    <span className="truncate">{set.name}</span>
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <div className="flex items-center gap-0.5 shrink-0 pr-2">

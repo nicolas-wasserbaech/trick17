@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "./ui/button";
-import { ChevronLeft, ChevronRight, RotateCcw, Check, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Check, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { Progress } from "./ui/progress";
 import { cn } from "@/lib/utils";
@@ -15,9 +15,11 @@ interface McQuizProps {
   questions: McQuestion[];
   onReset: () => void;
   onIndexChange?: (index: number) => void;
+  onRegenerate?: () => void;
+  isRegenerating?: boolean;
 }
 
-export function McQuiz({ questions, onReset, onIndexChange }: McQuizProps) {
+export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRegenerating }: McQuizProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -82,9 +84,15 @@ export function McQuiz({ questions, onReset, onIndexChange }: McQuizProps) {
               {score}/{answeredCount} richtig
             </span>
           )}
-          <Button variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground">
-            <RotateCcw className="w-4 h-4 mr-1" />
-            Zurück
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onRegenerate}
+            disabled={isRegenerating}
+            className="text-muted-foreground"
+          >
+            <RefreshCw className={`w-4 h-4 mr-1 ${isRegenerating ? "animate-spin" : ""}`} />
+            {isRegenerating ? "Generiere…" : "Neue MC-Fragen"}
           </Button>
         </div>
       </div>

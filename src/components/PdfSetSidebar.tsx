@@ -163,6 +163,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const activeSets = sets.filter((s) => !s.deleted_at);
   const trashedSets = sets.filter((s) => !!s.deleted_at);
+  const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
+  const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
+  const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
 
   return (
     <>

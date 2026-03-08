@@ -14,17 +14,28 @@ interface ChatMessage {
 
 interface AiChatProps {
   context?: string;
+  hintTrigger?: number;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;
 
-export function AiChat({ context }: AiChatProps) {
+export function AiChat({ context, hintTrigger }: AiChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [hintVisible, setHintVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Show hint tooltip when showHint changes to true
+  useEffect(() => {
+    if (hintTrigger && hintTrigger > 0 && !open) {
+      setHintVisible(true);
+      const timer = setTimeout(() => setHintVisible(false), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [hintTrigger]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -181,13 +192,27 @@ export function AiChat({ context }: AiChatProps) {
         )}
       </AnimatePresence>
 
-      <Button
-        onClick={() => setOpen(!open)}
-        size="icon"
-        className="fixed bottom-4 right-4 z-50 h-12 w-12 rounded-full shadow-lg"
-      >
-        {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-      </Button>
+      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2">
+        <AnimatePresence>
+          {hintVisible && !open && (
+            <motion.div
+              initial={{ opacity: 0, x: 10, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 10, scale: 0.9 }}
+              className="bg-card border border-border rounded-lg px-3 py-1.5 shadow-lg"
+            >
+              <span className="text-sm font-display font-medium text-foreground whitespace-nowrap">KI-Chat</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <Button
+          onClick={() => { setOpen(!open); setHintVisible(false); }}
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-lg"
+        >
+          {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+        </Button>
+      </div>
     </>
   );
 }

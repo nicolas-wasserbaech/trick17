@@ -20,6 +20,7 @@ const Index = () => {
   const [progressPercent, setProgressPercent] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [chatHintKey, setChatHintKey] = useState(0);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [currentMcIndex, setCurrentMcIndex] = useState(0);
   const { toast } = useToast();
@@ -120,6 +121,7 @@ const Index = () => {
     setMcQuestions(null);
     setCurrentCardIndex(0);
     setCurrentMcIndex(0);
+    setChatHintKey((k) => k + 1);
 
     if (sel.type === "flashcards") {
       const { data } = await supabase
@@ -284,7 +286,7 @@ const Index = () => {
         </div>
       </div>
 
-      <AiChat context={chatContext} />
+      <AiChat context={chatContext} hintTrigger={chatHintKey} />
     </SidebarProvider>
   );
 };

@@ -78,6 +78,8 @@ export default function Auth() {
                 ? "Melde dich an, um deine Foliensätze zu verwalten."
                 : "Erstelle ein Konto, um loszulegen."}
           </p>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">E-Mail</Label>

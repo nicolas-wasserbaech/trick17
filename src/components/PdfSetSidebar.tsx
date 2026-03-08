@@ -225,8 +225,8 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             <ScrollArea className="flex-1">
               <SidebarMenu>
                 {activeSets.map((set) => {
-                  const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id);
-                  const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id);
+                  const pdfFcSets = fcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
+                  const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
                   const isExpanded = expandedPdf === set.id;
 
                   return (

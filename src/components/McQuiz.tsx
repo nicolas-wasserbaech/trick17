@@ -15,6 +15,8 @@ interface McQuizProps {
   questions: McQuestion[];
   onReset: () => void;
   onIndexChange?: (index: number) => void;
+  onRegenerate?: () => void;
+  isRegenerating?: boolean;
 }
 
 export function McQuiz({ questions, onReset, onIndexChange }: McQuizProps) {

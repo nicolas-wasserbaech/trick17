@@ -506,14 +506,6 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     </AlertDialog>
 
     <Sidebar collapsible="icon">
-      <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2">
-          <FileText className="w-5 h-5 text-primary shrink-0" />
-          <span className="font-display font-semibold text-sm text-sidebar-foreground truncate">
-            Foliensätze
-          </span>
-        </div>
-      </SidebarHeader>
 
       <SidebarContent className="overflow-y-auto">
         <SidebarGroup>

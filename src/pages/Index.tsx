@@ -224,12 +224,15 @@ const Index = () => {
         />
 
         <div className="flex-1 flex flex-col">
-          <header className="h-12 flex items-center border-b border-border px-4 gap-3">
+          <header className="h-14 flex items-center border-b border-border px-4 gap-3">
             <SidebarTrigger />
-            <div className="flex items-center gap-2">
-              <img src={trick17Logo} alt="Trick17 Logo" className="w-9 h-9" />
-              <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
-            </div>
+            <img
+              src={trick17Logo}
+              alt="Trick17 Logo"
+              className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
+              onClick={() => navigate("/")}
+            />
+            <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
           </header>
 
           <main className="flex-1 flex items-center justify-center px-4 py-12">

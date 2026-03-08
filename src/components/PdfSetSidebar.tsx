@@ -48,6 +48,7 @@ interface SubSet {
   name: string;
   created_at: string;
   pdf_set_id: string;
+  deleted_at: string | null;
 }
 
 export interface SelectedContent {

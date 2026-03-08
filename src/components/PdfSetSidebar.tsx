@@ -83,8 +83,8 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const fetchAll = async () => {
     const [{ data: pdfData }, { data: fcData }, { data: mcData }] = await Promise.all([
       supabase.from("pdf_sets").select("id, name, created_at, deleted_at").order("created_at", { ascending: false }),
-      supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id").order("created_at", { ascending: false }),
-      supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id").order("created_at", { ascending: false }),
+      supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
+      supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
     ]);
     if (pdfData) setSets(pdfData as PdfSet[]);
     if (fcData) setFcSets(fcData as SubSet[]);

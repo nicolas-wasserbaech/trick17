@@ -291,6 +291,27 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
 
+  // Rename state
+  const [renamingPdfId, setRenamingPdfId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  const startRename = (set: PdfSet, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRenamingPdfId(set.id);
+    setRenameValue(set.name);
+  };
+
+  const handleRename = async () => {
+    if (!renamingPdfId || !renameValue.trim()) {
+      setRenamingPdfId(null);
+      return;
+    }
+    await supabase.from("pdf_sets").update({ name: renameValue.trim() }).eq("id", renamingPdfId);
+    setRenamingPdfId(null);
+    fetchAll();
+    toast({ title: "Umbenannt" });
+  };
+
   const handleDragStart = (e: React.DragEvent, pdfId: string) => {
     e.dataTransfer.setData("text/plain", pdfId);
     e.dataTransfer.effectAllowed = "move";
@@ -335,38 +356,65 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     const pdfMcSets = mcSets.filter((s) => s.pdf_set_id === set.id && !s.deleted_at);
     const isExpanded = expandedPdf === set.id;
 
+    const isRenaming = renamingPdfId === set.id;
+
     return (
       <SidebarMenuItem key={set.id}>
         <Collapsible open={isExpanded} onOpenChange={(o) => setExpandedPdf(o ? set.id : null)}>
           <div
             className="flex items-center"
-            draggable
+            draggable={!isRenaming}
             onDragStart={(e) => handleDragStart(e, set.id)}
             onDragEnd={handleDragEnd}
           >
-            <CollapsibleTrigger asChild>
-              <SidebarMenuButton className="flex-1">
-                <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
-                <FileText className="w-4 h-4 shrink-0" />
-                <span className="truncate flex-1">{set.name}</span>
-              </SidebarMenuButton>
-            </CollapsibleTrigger>
-            <div className="flex items-center gap-0.5 shrink-0 pr-2">
-              <button
-                onClick={(e) => { e.stopPropagation(); openMoveDialog(set.id, e); }}
-                className="text-muted-foreground hover:text-foreground transition-colors p-0.5"
-                title="In Ordner verschieben"
-              >
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); handleDeletePdf(set.id, e); }}
-                className="text-muted-foreground hover:text-destructive transition-colors p-0.5"
-                title="In Papierkorb verschieben"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            {isRenaming ? (
+              <div className="flex-1 flex items-center gap-1 px-2 py-1">
+                <Input
+                  value={renameValue}
+                  onChange={(e) => setRenameValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleRename();
+                    if (e.key === "Escape") setRenamingPdfId(null);
+                  }}
+                  onBlur={handleRename}
+                  autoFocus
+                  className="h-7 text-xs"
+                />
+              </div>
+            ) : (
+              <>
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton className="flex-1">
+                    <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span className="truncate flex-1">{set.name}</span>
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <div className="flex items-center gap-0.5 shrink-0 pr-2">
+                  <button
+                    onClick={(e) => startRename(set, e)}
+                    className="text-muted-foreground hover:text-foreground transition-colors p-0.5"
+                    title="Umbenennen"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); openMoveDialog(set.id, e); }}
+                    className="text-muted-foreground hover:text-foreground transition-colors p-0.5"
+                    title="In Ordner verschieben"
+                  >
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleDeletePdf(set.id, e); }}
+                    className="text-muted-foreground hover:text-destructive transition-colors p-0.5"
+                    title="In Papierkorb verschieben"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           <CollapsibleContent>

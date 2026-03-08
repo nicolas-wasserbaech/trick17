@@ -33,7 +33,9 @@ export function Flashcard({ question, answer, index, total }: FlashcardProps) {
           style={{ backfaceVisibility: "hidden" }}
         >
           <p className="text-xs uppercase tracking-wider text-muted-foreground mb-4 font-display">Frage</p>
-          <p className="text-lg text-center text-card-foreground leading-relaxed">{question}</p>
+          <div className="text-lg text-center text-card-foreground leading-relaxed prose prose-sm max-w-none">
+            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{question}</ReactMarkdown>
+          </div>
           <p className="text-xs text-muted-foreground mt-6">Klicken zum Umdrehen</p>
         </div>
 

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { PdfUpload } from "@/components/PdfUpload";
+import { PdfUpload, GenerateOptions } from "@/components/PdfUpload";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
@@ -39,7 +39,7 @@ const Index = () => {
     return undefined;
   }, [selected, cards, mcQuestions, currentCardIndex, currentMcIndex]);
 
-  const handleFile = async (file: File) => {
+  const handleFile = async (file: File, options: GenerateOptions) => {
     setIsProcessing(true);
     setProgressPercent(0);
     setProgressLabel("PDF wird gelesen…");
@@ -71,41 +71,47 @@ const Index = () => {
       if (insertError) throw insertError;
       const pdfSetId = pdfSet.id;
 
-      // Generate flashcards
-      setProgressPercent(35);
-      setProgressLabel("KI erstellt Karteikarten…");
-      const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
-      if (fcError) throw fcError;
+      let defaultType: "flashcards" | "mc" = "flashcards";
 
-      if (fcData?.cards && Array.isArray(fcData.cards)) {
-        const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
-        if (fcSet) {
-          const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
-          await supabase.from("flashcards").insert(fcRows);
+      if (options.flashcards) {
+        setProgressPercent(35);
+        setProgressLabel("KI erstellt Karteikarten…");
+        const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
+        if (fcError) throw fcError;
+
+        if (fcData?.cards && Array.isArray(fcData.cards)) {
+          const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+          if (fcSet) {
+            const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
+            await supabase.from("flashcards").insert(fcRows);
+          }
+          setCards(fcData.cards);
+          defaultType = "flashcards";
         }
-        setCards(fcData.cards);
       }
 
-      // Generate MC questions
-      setProgressPercent(65);
-      setProgressLabel("KI erstellt MC-Fragen…");
-      const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
-      if (mcError) throw mcError;
+      if (options.mcQuestions) {
+        setProgressPercent(options.flashcards ? 65 : 35);
+        setProgressLabel("KI erstellt MC-Fragen…");
+        const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
+        if (mcError) throw mcError;
 
-      if (mcData?.questions && Array.isArray(mcData.questions)) {
-        const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
-        if (mcSet) {
-          const mcRows = mcData.questions.map((q: McQuestion) => ({
-            pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
-            question: q.question, options: q.options, correct_indices: q.correct_indices,
-          }));
-          await supabase.from("mc_questions").insert(mcRows);
+        if (mcData?.questions && Array.isArray(mcData.questions)) {
+          const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+          if (mcSet) {
+            const mcRows = mcData.questions.map((q: McQuestion) => ({
+              pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
+              question: q.question, options: q.options, correct_indices: q.correct_indices,
+            }));
+            await supabase.from("mc_questions").insert(mcRows);
+          }
+          setMcQuestions(mcData.questions);
+          if (!options.flashcards) defaultType = "mc";
         }
-        setMcQuestions(mcData.questions);
       }
 
       setProgressPercent(100);
-      setSelected({ pdfSetId, type: "flashcards", setId: "" }); // temporary
+      setSelected({ pdfSetId, type: defaultType, setId: "" });
       setRefreshTrigger((t) => t + 1);
     } catch (e: any) {
       console.error(e);

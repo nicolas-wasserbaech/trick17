@@ -278,12 +278,13 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     });
   };
 
-  const activeSets = sets.filter((s) => !s.deleted_at);
+  const activeSets = sets.filter((s) => !s.deleted_at).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const trashedSets = sets.filter((s) => !!s.deleted_at);
   const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
   const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
   const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
 
+  const sortedFolders = [...folders].sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const unfolderedSets = activeSets.filter((s) => !s.folder_id);
 
   // Drag & drop state
@@ -551,7 +552,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             <ScrollArea className="flex-1">
               <SidebarMenu>
                 {/* Folders */}
-                {folders.map((folder) => {
+                {sortedFolders.map((folder) => {
                   const folderSets = activeSets.filter((s) => s.folder_id === folder.id);
                   const isExpanded = expandedFolders.has(folder.id);
                   const colorCls = getColorClasses(folder.color);
@@ -841,7 +842,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
             <FileText className="w-4 h-4 text-muted-foreground" />
             Kein Ordner (Hauptebene)
           </button>
-          {folders.map((folder) => {
+          {sortedFolders.map((folder) => {
             const colorCls = getColorClasses(folder.color);
             return (
               <button

@@ -218,14 +218,14 @@ const Index = () => {
   return (
     <SidebarProvider>
       <div className="min-h-screen flex flex-col w-full">
-        <header className="h-14 flex items-center border-b border-border px-4 gap-3 shrink-0">
+        <header className="h-20 flex items-center border-b border-border px-6 gap-4 shrink-0">
           <img
             src={trick17Logo}
             alt="Trick17 Logo"
-            className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
+            className="w-14 h-14 cursor-pointer hover:opacity-80 transition-opacity"
             onClick={() => navigate("/")}
           />
-          <span className="font-display font-semibold text-foreground text-sm cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
+          <span className="font-display font-semibold text-foreground text-lg cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
         </header>
 
         <div className="flex-1 flex w-full overflow-hidden">

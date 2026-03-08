@@ -456,11 +456,15 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
               ))}
               {pdfFcSets.length === 0 && (
                 <button
-                  onClick={() => onRegenerate(set.id, "flashcards")}
-                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50"
+                  onClick={() => handleCreate(set.id, "flashcards")}
+                  disabled={generating === `${set.id}-flashcards`}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-primary hover:bg-muted/50 disabled:opacity-50"
                 >
-                  <Plus className="w-3 h-3" />
-                  <span>Erstellen</span>
+                  {generating === `${set.id}-flashcards` ? (
+                    <><Loader2 className="w-3 h-3 animate-spin" /><span>Generiere…</span></>
+                  ) : (
+                    <><Plus className="w-3 h-3" /><span>Erstellen</span></>
+                  )}
                 </button>
               )}
 

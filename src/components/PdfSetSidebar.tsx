@@ -296,6 +296,19 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const [renamingPdfId, setRenamingPdfId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
+  // Generating state: tracks which pdf+type is currently being created
+  const [generating, setGenerating] = useState<string | null>(null);
+
+  const handleCreate = async (pdfSetId: string, type: "flashcards" | "mc") => {
+    const key = `${pdfSetId}-${type}`;
+    setGenerating(key);
+    try {
+      await onRegenerate(pdfSetId, type);
+    } finally {
+      setGenerating(null);
+    }
+  };
+
   const startRename = (set: PdfSet, e: React.MouseEvent) => {
     e.stopPropagation();
     setRenamingPdfId(set.id);

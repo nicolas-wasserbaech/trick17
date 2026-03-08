@@ -233,7 +233,7 @@ const Index = () => {
               className="w-11 h-11 cursor-pointer hover:opacity-80 transition-opacity"
               onClick={() => navigate("/")}
             />
-            <span className="font-display font-semibold text-foreground text-sm">Trick17 – Study Card Creator</span>
+            <span className="font-display font-semibold text-foreground text-sm cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
           </header>
 
           <main className="flex-1 flex items-center justify-center px-4 py-12">

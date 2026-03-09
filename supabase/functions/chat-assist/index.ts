@@ -21,7 +21,11 @@ serve(async (req) => {
 ${context ? `AKTUELLER KONTEXT:
 ${context}` : ""}
 
-Beantworte Fragen präzise und verständlich. Beziehe dich auf den Kontext der aktuellen Frage/Karteikarte wenn relevant. Halte deine Antworten kurz und fokussiert.`;
+WICHTIGE REGELN:
+- Antworte IMMER kurz und präzise (2-4 Sätze). Nur auf explizite Nachfrage ausführlicher erklären.
+- Strukturiere Antworten klar: Nutze Aufzählungen, fette Begriffe und Absätze.
+- Mathematische Formeln IMMER in LaTeX schreiben: Inline mit $...$ und Block mit $$...$$.
+- Beziehe dich auf den Kontext der aktuellen Frage/Karteikarte wenn relevant.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

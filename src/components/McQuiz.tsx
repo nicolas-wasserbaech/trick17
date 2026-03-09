@@ -213,7 +213,9 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
                 idx === currentIndex
                   ? "border-primary bg-primary scale-110"
                   : answeredSet.has(idx)
-                    ? "border-success bg-success"
+                    ? results.get(idx)?.isCorrect
+                      ? "border-success bg-success"
+                      : "border-destructive bg-destructive"
                     : "border-muted-foreground/40 bg-transparent hover:border-muted-foreground"
               )}
               aria-label={`Frage ${idx + 1}`}

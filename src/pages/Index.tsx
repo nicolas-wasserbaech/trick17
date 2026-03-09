@@ -222,9 +222,8 @@ const Index = () => {
   const hasContent = cards || mcQuestions;
 
   return (
-    <SidebarProvider>
-      <div className="h-screen flex flex-col w-full overflow-hidden">
-        <header className="h-20 flex items-center border-b border-border px-6 gap-4 shrink-0 sticky top-0 z-50 bg-background">
+    <div className="h-screen flex flex-col overflow-hidden">
+      <header className="h-20 flex items-center border-b border-border px-6 gap-4 shrink-0 z-50 bg-background">
           <img
             src={trick17Logo}
             alt="Trick17 Logo"
@@ -234,6 +233,7 @@ const Index = () => {
           <span className="font-display font-semibold text-foreground text-lg cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
         </header>
 
+      <SidebarProvider>
         <div className="flex-1 flex w-full overflow-hidden">
           <PdfSetSidebar
             selected={selected}
@@ -289,10 +289,10 @@ const Index = () => {
             )}
           </main>
         </div>
-      </div>
 
-      <AiChat context={chatContext} hintTrigger={chatHintKey} />
-    </SidebarProvider>
+        <AiChat context={chatContext} hintTrigger={chatHintKey} />
+      </SidebarProvider>
+    </div>
   );
 };
 

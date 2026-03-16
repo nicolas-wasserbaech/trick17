@@ -272,6 +272,14 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const handleEmptyTrash = () => {
     showConfirm("Papierkorb leeren?", "Alle Elemente im Papierkorb werden unwiderruflich gelöscht.", async () => {
+      // Delete PDF files from storage
+      const filePaths = trashedSets
+        .map((s) => s.pdf_file_path)
+        .filter((p): p is string => !!p);
+      if (filePaths.length > 0) {
+        await supabase.storage.from("pdfs").remove(filePaths);
+      }
+
       const trashPdfIds = trashedSets.map((s) => s.id);
       const trashFcIds = trashedFcSets.map((s) => s.id);
       const trashMcIds = trashedMcSets.map((s) => s.id);

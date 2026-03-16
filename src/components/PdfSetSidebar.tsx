@@ -475,6 +475,21 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <Layers className="w-3 h-3" /> Karteikarten
               </span>
               {pdfFcSets.map((fc) => (
+                renamingSubSetId === fc.id ? (
+                  <div key={fc.id} className="px-2 py-1">
+                    <Input
+                      value={renameSubSetValue}
+                      onChange={(e) => setRenameSubSetValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleRenameSubSet();
+                        if (e.key === "Escape") setRenamingSubSetId(null);
+                      }}
+                      onBlur={handleRenameSubSet}
+                      autoFocus
+                      className="h-6 text-xs"
+                    />
+                  </div>
+                ) : (
                 <div
                   key={fc.id}
                   onClick={() => onSelect({ pdfSetId: set.id, type: "flashcards", setId: fc.id })}
@@ -485,12 +500,19 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 >
                   <span className="truncate flex-1">{fc.name}</span>
                   <button
+                    onClick={(e) => startRenameSubSet("flashcards", fc, e)}
+                    className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-0.5"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteSubSet("flashcards", fc.id, e); }}
                     className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
+                )
               ))}
               {pdfFcSets.length === 0 && (
                 <button

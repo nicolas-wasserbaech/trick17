@@ -229,6 +229,11 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const handlePermanentDeletePdf = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     showConfirm("Endgültig löschen?", "Der Foliensatz wird unwiderruflich entfernt.", async () => {
+      // Delete PDF file from storage if it exists
+      const pdfSet = sets.find((s) => s.id === id);
+      if (pdfSet && (pdfSet as any).pdf_file_path) {
+        await supabase.storage.from("pdfs").remove([(pdfSet as any).pdf_file_path]);
+      }
       await supabase.from("pdf_sets").delete().eq("id", id);
       fetchAll();
       toast({ title: "Endgültig gelöscht" });

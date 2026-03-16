@@ -311,6 +311,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   // Rename state
   const [renamingPdfId, setRenamingPdfId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [renamingSubSetId, setRenamingSubSetId] = useState<string | null>(null);
+  const [renameSubSetValue, setRenameSubSetValue] = useState("");
+  const [renameSubSetType, setRenameSubSetType] = useState<"flashcards" | "mc">("flashcards");
 
   // Generating state: tracks which pdf+type is currently being created
   const [generating, setGenerating] = useState<string | null>(null);

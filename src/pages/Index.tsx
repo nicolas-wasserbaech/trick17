@@ -63,9 +63,15 @@ const Index = () => {
       }
 
       const name = file.name.replace(/\.pdf$/i, "");
+      
+      // Upload PDF file to storage
+      const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;
+      const { error: uploadError } = await supabase.storage.from("pdfs").upload(filePath, file);
+      if (uploadError) console.error("PDF upload error:", uploadError);
+
       const { data: pdfSet, error: insertError } = await supabase
         .from("pdf_sets")
-        .insert({ name, extracted_text: text, user_id: user!.id })
+        .insert({ name, extracted_text: text, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
         .select("id")
         .single();
       if (insertError) throw insertError;

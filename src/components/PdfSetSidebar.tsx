@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight, Loader2 } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight, Loader2, Eye } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {
@@ -118,6 +119,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   }>({ open: false, title: "", description: "", onConfirm: () => {} });
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const fetchAll = async () => {
     const [{ data: pdfData }, { data: fcData }, { data: mcData }, { data: folderData }] = await Promise.all([
@@ -502,6 +504,17 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                   )}
                 </button>
               )}
+
+              {/* Overview mode button */}
+              <div className="mt-2 pt-2 border-t border-border">
+                <button
+                  onClick={() => navigate(`/app/pdf/${set.id}`)}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                >
+                  <Eye className="w-3 h-3" />
+                  <span>Folien-Übersicht</span>
+                </button>
+              </div>
             </div>
           </CollapsibleContent>
         </Collapsible>

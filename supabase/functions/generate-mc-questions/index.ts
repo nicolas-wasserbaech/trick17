@@ -53,7 +53,7 @@ TRANSFERWISSEN-FRAGEN (am Ende des Fragensatzes):
 10. Wenn die Folien Formeln, Gleichungen oder Berechnungsmethoden enthalten, erstelle kleine Rechenaufgaben dazu – aber NUR wenn das im Kontext der Lernziele sinnvoll ist.
 11. Transferfragen können auch Anwendungsszenarien, Vergleiche oder "Was passiert wenn..."-Fragen sein.
 12. Das Anforderungsniveau der Transferfragen darf NICHT über die Lernziele hinausgehen. Sie sollen den Stoff anwenden, nicht erweitern.
-13. Kennzeichne Transferfragen, indem du "[Transfer] " an den Anfang der Frage setzt.
+13. Kennzeichne Transferfragen, indem du "[Transfer] " an den Anfang der Frage setzt. Die Antwortoptionen dürfen NICHT mit [Transfer] markiert werden – nur die Frage selbst.
 14. Stelle Rechenaufgaben wirklich NUR dann, wenn Formeln oder quantitative Methoden ein zentraler Bestandteil der Lernziele sind. Bei rein konzeptionellen Themen nutze stattdessen Anwendungsszenarien.`,
           },
           {

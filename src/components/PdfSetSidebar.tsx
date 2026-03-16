@@ -345,6 +345,25 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     toast({ title: "Umbenannt" });
   };
 
+  const startRenameSubSet = (type: "flashcards" | "mc", subSet: SubSet, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRenamingSubSetId(subSet.id);
+    setRenameSubSetValue(subSet.name);
+    setRenameSubSetType(type);
+  };
+
+  const handleRenameSubSet = async () => {
+    if (!renamingSubSetId || !renameSubSetValue.trim()) {
+      setRenamingSubSetId(null);
+      return;
+    }
+    const table = renameSubSetType === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+    await supabase.from(table).update({ name: renameSubSetValue.trim() } as any).eq("id", renamingSubSetId);
+    setRenamingSubSetId(null);
+    fetchAll();
+    toast({ title: "Umbenannt" });
+  };
+
   const handleDragStart = (e: React.DragEvent, pdfId: string) => {
     e.dataTransfer.setData("text/plain", pdfId);
     e.dataTransfer.effectAllowed = "move";

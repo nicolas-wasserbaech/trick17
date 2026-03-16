@@ -51,6 +51,7 @@ interface PdfSet {
   created_at: string;
   deleted_at: string | null;
   folder_id: string | null;
+  pdf_file_path: string | null;
 }
 
 interface SubSet {
@@ -123,7 +124,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const fetchAll = async () => {
     const [{ data: pdfData }, { data: fcData }, { data: mcData }, { data: folderData }] = await Promise.all([
-      supabase.from("pdf_sets").select("id, name, created_at, deleted_at, folder_id").order("created_at", { ascending: false }),
+      supabase.from("pdf_sets").select("id, name, created_at, deleted_at, folder_id, pdf_file_path").order("created_at", { ascending: false }),
       supabase.from("flashcard_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
       supabase.from("mc_question_sets").select("id, name, created_at, pdf_set_id, deleted_at").order("created_at", { ascending: false }),
       supabase.from("folders").select("*").order("created_at", { ascending: true }),
@@ -229,6 +230,11 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const handlePermanentDeletePdf = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     showConfirm("Endgültig löschen?", "Der Foliensatz wird unwiderruflich entfernt.", async () => {
+      // Delete PDF file from storage if it exists
+      const pdfSet = sets.find((s) => s.id === id);
+      if (pdfSet && (pdfSet as any).pdf_file_path) {
+        await supabase.storage.from("pdfs").remove([(pdfSet as any).pdf_file_path]);
+      }
       await supabase.from("pdf_sets").delete().eq("id", id);
       fetchAll();
       toast({ title: "Endgültig gelöscht" });
@@ -266,6 +272,14 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const handleEmptyTrash = () => {
     showConfirm("Papierkorb leeren?", "Alle Elemente im Papierkorb werden unwiderruflich gelöscht.", async () => {
+      // Delete PDF files from storage
+      const filePaths = trashedSets
+        .map((s) => s.pdf_file_path)
+        .filter((p): p is string => !!p);
+      if (filePaths.length > 0) {
+        await supabase.storage.from("pdfs").remove(filePaths);
+      }
+
       const trashPdfIds = trashedSets.map((s) => s.id);
       const trashFcIds = trashedFcSets.map((s) => s.id);
       const trashMcIds = trashedMcSets.map((s) => s.id);
@@ -297,6 +311,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   // Rename state
   const [renamingPdfId, setRenamingPdfId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [renamingSubSetId, setRenamingSubSetId] = useState<string | null>(null);
+  const [renameSubSetValue, setRenameSubSetValue] = useState("");
+  const [renameSubSetType, setRenameSubSetType] = useState<"flashcards" | "mc">("flashcards");
 
   // Generating state: tracks which pdf+type is currently being created
   const [generating, setGenerating] = useState<string | null>(null);
@@ -324,6 +341,25 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
     }
     await supabase.from("pdf_sets").update({ name: renameValue.trim() }).eq("id", renamingPdfId);
     setRenamingPdfId(null);
+    fetchAll();
+    toast({ title: "Umbenannt" });
+  };
+
+  const startRenameSubSet = (type: "flashcards" | "mc", subSet: SubSet, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRenamingSubSetId(subSet.id);
+    setRenameSubSetValue(subSet.name);
+    setRenameSubSetType(type);
+  };
+
+  const handleRenameSubSet = async () => {
+    if (!renamingSubSetId || !renameSubSetValue.trim()) {
+      setRenamingSubSetId(null);
+      return;
+    }
+    const table = renameSubSetType === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+    await supabase.from(table).update({ name: renameSubSetValue.trim() } as any).eq("id", renamingSubSetId);
+    setRenamingSubSetId(null);
     fetchAll();
     toast({ title: "Umbenannt" });
   };
@@ -439,6 +475,21 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <Layers className="w-3 h-3" /> Karteikarten
               </span>
               {pdfFcSets.map((fc) => (
+                renamingSubSetId === fc.id ? (
+                  <div key={fc.id} className="px-2 py-1">
+                    <Input
+                      value={renameSubSetValue}
+                      onChange={(e) => setRenameSubSetValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleRenameSubSet();
+                        if (e.key === "Escape") setRenamingSubSetId(null);
+                      }}
+                      onBlur={handleRenameSubSet}
+                      autoFocus
+                      className="h-6 text-xs"
+                    />
+                  </div>
+                ) : (
                 <div
                   key={fc.id}
                   onClick={() => onSelect({ pdfSetId: set.id, type: "flashcards", setId: fc.id })}
@@ -449,12 +500,19 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 >
                   <span className="truncate flex-1">{fc.name}</span>
                   <button
+                    onClick={(e) => startRenameSubSet("flashcards", fc, e)}
+                    className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-0.5"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteSubSet("flashcards", fc.id, e); }}
                     className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
+                )
               ))}
               {pdfFcSets.length === 0 && (
                 <button
@@ -474,6 +532,21 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 <ListChecks className="w-3 h-3" /> MC-Fragen
               </span>
               {pdfMcSets.map((mc) => (
+                renamingSubSetId === mc.id ? (
+                  <div key={mc.id} className="px-2 py-1">
+                    <Input
+                      value={renameSubSetValue}
+                      onChange={(e) => setRenameSubSetValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleRenameSubSet();
+                        if (e.key === "Escape") setRenamingSubSetId(null);
+                      }}
+                      onBlur={handleRenameSubSet}
+                      autoFocus
+                      className="h-6 text-xs"
+                    />
+                  </div>
+                ) : (
                 <div
                   key={mc.id}
                   onClick={() => onSelect({ pdfSetId: set.id, type: "mc", setId: mc.id })}
@@ -484,12 +557,19 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                 >
                   <span className="truncate flex-1">{mc.name}</span>
                   <button
+                    onClick={(e) => startRenameSubSet("mc", mc, e)}
+                    className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-0.5"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteSubSet("mc", mc.id, e); }}
                     className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
+                )
               ))}
               {pdfMcSets.length === 0 && (
                 <button

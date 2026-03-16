@@ -51,6 +51,7 @@ interface PdfSet {
   created_at: string;
   deleted_at: string | null;
   folder_id: string | null;
+  pdf_file_path: string | null;
 }
 
 interface SubSet {

@@ -119,6 +119,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   }>({ open: false, title: "", description: "", onConfirm: () => {} });
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const fetchAll = async () => {
     const [{ data: pdfData }, { data: fcData }, { data: mcData }, { data: folderData }] = await Promise.all([

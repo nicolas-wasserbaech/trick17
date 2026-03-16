@@ -503,6 +503,17 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                   )}
                 </button>
               )}
+
+              {/* Overview mode button */}
+              <div className="mt-2 pt-2 border-t border-border">
+                <button
+                  onClick={() => navigate(`/app/pdf/${set.id}`)}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                >
+                  <Eye className="w-3 h-3" />
+                  <span>Folien-Übersicht</span>
+                </button>
+              </div>
             </div>
           </CollapsibleContent>
         </Collapsible>

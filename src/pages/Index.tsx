@@ -82,7 +82,7 @@ const Index = () => {
       if (options.flashcards) {
         setProgressPercent(35);
         setProgressLabel("KI erstellt Karteikarten…");
-        const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
+        const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt: options.customPrompt } });
         if (fcError) throw fcError;
 
         if (fcData?.cards && Array.isArray(fcData.cards)) {

@@ -7,7 +7,6 @@ import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
 import { AiChat } from "@/components/AiChat";
 import { SlideData } from "@/lib/pdf-parser";
 import { supabase } from "@/integrations/supabase/client";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import trick17Logo from "@/assets/trick17-logo.png";

@@ -40,28 +40,24 @@ const Index = () => {
     return undefined;
   }, [selected, cards, mcQuestions, currentCardIndex, currentMcIndex]);
 
-  const handleFile = async (file: File, options: GenerateOptions) => {
+  const handleFile = async (file: File, options: GenerateOptions, slides: SlideData[]) => {
     setIsProcessing(true);
     setProgressPercent(0);
-    setProgressLabel("PDF wird gelesen…");
+    setProgressLabel("PDF wird verarbeitet…");
 
     try {
-      const text = await extractTextFromPDF(file, (p: PdfExtractionProgress) => {
-        if (p.phase === "reading") {
-          setProgressPercent(5);
-          setProgressLabel("PDF wird gelesen…");
-        } else if (p.phase === "extracting") {
-          const pct = 5 + Math.round((p.current / p.total) * 25);
-          setProgressPercent(pct);
-          setProgressLabel(`Folie ${p.current} von ${p.total} wird extrahiert…`);
-        }
-      });
+      // Filter slides by exclusion
+      const activeSlides = slides.filter(s => !options.excludedSlides.includes(s.slideNumber));
+      const text = activeSlides.map(s => s.fullContent).join("\n\n");
 
       if (!text.trim()) {
-        toast({ title: "Fehler", description: "Die PDF enthält keinen extrahierbaren Text.", variant: "destructive" });
+        toast({ title: "Fehler", description: "Keine Folien mit extrahierbarem Text ausgewählt.", variant: "destructive" });
         setIsProcessing(false);
         return;
       }
+
+      setProgressPercent(10);
+      setProgressLabel("PDF wird gespeichert…");
 
       const name = file.name.replace(/\.pdf$/i, "");
       
@@ -70,9 +66,12 @@ const Index = () => {
       const { error: uploadError } = await supabase.storage.from("pdfs").upload(filePath, file);
       if (uploadError) console.error("PDF upload error:", uploadError);
 
+      // Store full text (all slides) for future regeneration
+      const fullText = slides.map(s => s.fullContent).join("\n\n");
+
       const { data: pdfSet, error: insertError } = await supabase
         .from("pdf_sets")
-        .insert({ name, extracted_text: text, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
+        .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
         .select("id")
         .single();
       if (insertError) throw insertError;

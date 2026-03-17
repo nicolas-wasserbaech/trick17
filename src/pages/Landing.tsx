@@ -138,7 +138,7 @@ export default function Landing() {
             Von der PDF bis zur Prüfungsvorbereitung – in wenigen Klicks.
           </p>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((f, i) => (
             <motion.div
               key={f.title}
@@ -147,13 +147,30 @@ export default function Landing() {
               whileInView="visible"
               viewport={{ once: true, margin: "-40px" }}
               variants={fadeUp}
-              className="group rounded-xl border border-border bg-card p-6 hover:shadow-lg hover:border-primary/30 transition-all duration-300"
+              className={`group rounded-xl border p-6 hover:shadow-lg transition-all duration-300 ${
+                (f as any).highlight
+                  ? "border-primary/40 bg-primary/5 hover:border-primary/60 lg:col-span-2"
+                  : "border-border bg-card hover:border-primary/30"
+              }`}
             >
-              <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                <f.icon className="w-5 h-5 text-primary" />
+              <div className="flex items-start gap-4">
+                <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  (f as any).highlight ? "bg-primary/20 group-hover:bg-primary/30" : "bg-primary/10 group-hover:bg-primary/20"
+                }`}>
+                  <f.icon className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display font-semibold text-foreground text-lg">{f.title}</h3>
+                    {(f as any).highlight && (
+                      <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary/15 text-primary px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" /> Neu
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-muted-foreground text-sm leading-relaxed">{f.description}</p>
+                </div>
               </div>
-              <h3 className="font-display font-semibold text-foreground text-lg">{f.title}</h3>
-              <p className="mt-2 text-muted-foreground text-sm leading-relaxed">{f.description}</p>
             </motion.div>
           ))}
         </div>

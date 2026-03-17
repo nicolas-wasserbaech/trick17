@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { FileText, Brain, MessageCircle, Layers, Zap, Shield } from "lucide-react";
+import { FileText, Brain, MessageCircle, Layers, Zap, Shield, Eye, SlidersHorizontal, Sparkles } from "lucide-react";
 import trick17Logo from "@/assets/trick17-logo.png";
 
 const features = [
@@ -9,6 +9,12 @@ const features = [
     icon: FileText,
     title: "PDF hochladen",
     description: "Lade deine Vorlesungsfolien als PDF hoch – der Text wird automatisch extrahiert.",
+  },
+  {
+    icon: Eye,
+    title: "Folien-Übersicht",
+    description: "Blättere durch deine Original-Folien direkt in der App – mit integriertem KI-Chat für Fragen zum aktuellen Folieninhalt.",
+    highlight: true,
   },
   {
     icon: Brain,
@@ -21,9 +27,15 @@ const features = [
     description: "Teste dein Wissen mit automatisch generierten Multiple-Choice-Fragen.",
   },
   {
+    icon: SlidersHorizontal,
+    title: "Volle Kontrolle",
+    description: "Wähle einzelne Folien ab und gib der KI eigene Anweisungen – für maßgeschneiderte Lernkarten und Quizfragen.",
+    highlight: true,
+  },
+  {
     icon: MessageCircle,
     title: "KI-Chat zum Lernen",
-    description: "Stelle Fragen zur aktuellen Karte oder Aufgabe – der KI-Assistent hilft dir weiter.",
+    description: "Stelle Fragen zur aktuellen Karte, MC-Frage oder Folie – der KI-Assistent kennt den Kontext und hilft dir gezielt weiter.",
   },
   {
     icon: Zap,

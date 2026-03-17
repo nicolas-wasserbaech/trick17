@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useRef } from "react";
 import { Upload, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import * as pdfjsLib from "pdfjs-dist";
 import { Progress } from "./ui/progress";
 import { Checkbox } from "./ui/checkbox";
 import { Button } from "./ui/button";
@@ -31,6 +32,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
   const [customPrompt, setCustomPrompt] = useState("");
   const [slides, setSlides] = useState<SlideData[]>([]);
   const [excludedSlides, setExcludedSlides] = useState<Set<number>>(new Set());
+  const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
   const [isExtracting, setIsExtracting] = useState(false);
   const [showSlides, setShowSlides] = useState(false);
 
@@ -42,6 +44,24 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
       const extracted = await extractSlidesFromPDF(file);
       setSlides(extracted);
       setExcludedSlides(new Set());
+
+      // Generate thumbnails
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const thumbs: Record<number, string> = {};
+      for (const slide of extracted) {
+        try {
+          const page = await pdf.getPage(slide.slideNumber);
+          const viewport = page.getViewport({ scale: 0.3 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d")!;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          thumbs[slide.slideNumber] = canvas.toDataURL("image/jpeg", 0.6);
+        } catch {}
+      }
+      setThumbnails(thumbs);
     } catch (e) {
       console.error("Slide extraction error:", e);
     } finally {
@@ -68,6 +88,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
     setSelectedFile(null);
     setSlides([]);
     setExcludedSlides(new Set());
+    setThumbnails({});
     setCustomPrompt("");
     setShowSlides(false);
   };
@@ -140,24 +161,31 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
                 Folien auswählen ({slides.length - excludedSlides.size} / {slides.length} aktiv)
               </button>
               {showSlides && (
-                <ScrollArea className="max-h-48 border border-border rounded-md p-2">
-                  <div className="space-y-1">
+                <ScrollArea className="h-64 border border-border rounded-md p-2">
+                  <div className="space-y-1.5 pr-3">
                     {slides.map((slide) => (
                       <label
                         key={slide.slideNumber}
-                        className={`flex items-start gap-2 px-2 py-1.5 rounded cursor-pointer hover:bg-muted/50 transition-colors ${
-                          excludedSlides.has(slide.slideNumber) ? "opacity-50" : ""
+                        className={`flex items-start gap-2.5 px-2 py-2 rounded cursor-pointer hover:bg-muted/50 transition-colors ${
+                          excludedSlides.has(slide.slideNumber) ? "opacity-40" : ""
                         }`}
                       >
                         <Checkbox
                           checked={!excludedSlides.has(slide.slideNumber)}
                           onCheckedChange={() => toggleSlide(slide.slideNumber)}
-                          className="mt-0.5"
+                          className="mt-3"
                         />
+                        {thumbnails[slide.slideNumber] && (
+                          <img
+                            src={thumbnails[slide.slideNumber]}
+                            alt={`Folie ${slide.slideNumber}`}
+                            className="w-16 h-auto rounded border border-border shrink-0 object-contain bg-white"
+                          />
+                        )}
                         <div className="min-w-0 flex-1">
                           <span className="text-xs font-medium text-foreground">Folie {slide.slideNumber}</span>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {slide.text.slice(0, 80) || (slide.hasImages ? `[${slide.imageCount} Grafik(en)]` : "Kein Text")}
+                          <p className="text-xs text-muted-foreground line-clamp-2">
+                            {slide.text.slice(0, 100) || (slide.hasImages ? `[${slide.imageCount} Grafik(en)]` : "Kein Text")}
                           </p>
                         </div>
                       </label>

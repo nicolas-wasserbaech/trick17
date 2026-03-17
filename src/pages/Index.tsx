@@ -5,7 +5,7 @@ import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
 import { AiChat } from "@/components/AiChat";
-import { extractTextFromPDF, PdfExtractionProgress } from "@/lib/pdf-parser";
+import { SlideData } from "@/lib/pdf-parser";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -39,28 +39,24 @@ const Index = () => {
     return undefined;
   }, [selected, cards, mcQuestions, currentCardIndex, currentMcIndex]);
 
-  const handleFile = async (file: File, options: GenerateOptions) => {
+  const handleFile = async (file: File, options: GenerateOptions, slides: SlideData[]) => {
     setIsProcessing(true);
     setProgressPercent(0);
-    setProgressLabel("PDF wird gelesen…");
+    setProgressLabel("PDF wird verarbeitet…");
 
     try {
-      const text = await extractTextFromPDF(file, (p: PdfExtractionProgress) => {
-        if (p.phase === "reading") {
-          setProgressPercent(5);
-          setProgressLabel("PDF wird gelesen…");
-        } else if (p.phase === "extracting") {
-          const pct = 5 + Math.round((p.current / p.total) * 25);
-          setProgressPercent(pct);
-          setProgressLabel(`Folie ${p.current} von ${p.total} wird extrahiert…`);
-        }
-      });
+      // Filter slides by exclusion
+      const activeSlides = slides.filter(s => !options.excludedSlides.includes(s.slideNumber));
+      const text = activeSlides.map(s => s.fullContent).join("\n\n");
 
       if (!text.trim()) {
-        toast({ title: "Fehler", description: "Die PDF enthält keinen extrahierbaren Text.", variant: "destructive" });
+        toast({ title: "Fehler", description: "Keine Folien mit extrahierbarem Text ausgewählt.", variant: "destructive" });
         setIsProcessing(false);
         return;
       }
+
+      setProgressPercent(10);
+      setProgressLabel("PDF wird gespeichert…");
 
       const name = file.name.replace(/\.pdf$/i, "");
       
@@ -69,9 +65,12 @@ const Index = () => {
       const { error: uploadError } = await supabase.storage.from("pdfs").upload(filePath, file);
       if (uploadError) console.error("PDF upload error:", uploadError);
 
+      // Store full text (all slides) for future regeneration
+      const fullText = slides.map(s => s.fullContent).join("\n\n");
+
       const { data: pdfSet, error: insertError } = await supabase
         .from("pdf_sets")
-        .insert({ name, extracted_text: text, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
+        .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
         .select("id")
         .single();
       if (insertError) throw insertError;
@@ -82,7 +81,7 @@ const Index = () => {
       if (options.flashcards) {
         setProgressPercent(35);
         setProgressLabel("KI erstellt Karteikarten…");
-        const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
+        const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt: options.customPrompt } });
         if (fcError) throw fcError;
 
         if (fcData?.cards && Array.isArray(fcData.cards)) {
@@ -99,7 +98,7 @@ const Index = () => {
       if (options.mcQuestions) {
         setProgressPercent(options.flashcards ? 65 : 35);
         setProgressLabel("KI erstellt MC-Fragen…");
-        const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
+        const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt: options.customPrompt } });
         if (mcError) throw mcError;
 
         if (mcData?.questions && Array.isArray(mcData.questions)) {

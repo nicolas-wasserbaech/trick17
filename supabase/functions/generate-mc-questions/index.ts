@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { text } = await req.json();
+    const { text, customPrompt } = await req.json();
     if (!text || typeof text !== "string") {
       return new Response(JSON.stringify({ error: "No text provided" }), {
         status: 400,
@@ -24,6 +24,12 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const truncatedText = text.length > 60000 ? text.slice(0, 60000) : text;
+
+    let userMessage = `Erstelle Multiple-Choice-Fragen aus diesen Vorlesungsfolien. Orientiere dich an den Lernzielen und decke alle relevanten Inhalte ab. Füge am Ende passende Transferwissen-Fragen hinzu:\n\n${truncatedText}`;
+
+    if (customPrompt) {
+      userMessage += `\n\nZUSÄTZLICHE ANWEISUNGEN DES NUTZERS:\n${customPrompt}`;
+    }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -54,11 +60,12 @@ TRANSFERWISSEN-FRAGEN (am Ende des Fragensatzes):
 11. Transferfragen können auch Anwendungsszenarien, Vergleiche oder "Was passiert wenn..."-Fragen sein.
 12. Das Anforderungsniveau der Transferfragen darf NICHT über die Lernziele hinausgehen. Sie sollen den Stoff anwenden, nicht erweitern.
 13. Kennzeichne Transferfragen, indem du "[Transfer] " an den Anfang der Frage setzt. Die Antwortoptionen dürfen NICHT mit [Transfer] markiert werden – nur die Frage selbst.
-14. Stelle Rechenaufgaben wirklich NUR dann, wenn Formeln oder quantitative Methoden ein zentraler Bestandteil der Lernziele sind. Bei rein konzeptionellen Themen nutze stattdessen Anwendungsszenarien.`,
+14. Stelle Rechenaufgaben wirklich NUR dann, wenn Formeln oder quantitative Methoden ein zentraler Bestandteil der Lernziele sind. Bei rein konzeptionellen Themen nutze stattdessen Anwendungsszenarien.
+15. Wenn der Nutzer zusätzliche Anweisungen gibt, befolge diese mit höchster Priorität.`,
           },
           {
             role: "user",
-            content: `Erstelle Multiple-Choice-Fragen aus diesen Vorlesungsfolien. Orientiere dich an den Lernzielen und decke alle relevanten Inhalte ab. Füge am Ende passende Transferwissen-Fragen hinzu:\n\n${truncatedText}`,
+            content: userMessage,
           },
         ],
         tools: [

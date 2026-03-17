@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { text } = await req.json();
+    const { text, customPrompt } = await req.json();
     if (!text || typeof text !== "string") {
       return new Response(JSON.stringify({ error: "No text provided" }), {
         status: 400,
@@ -25,8 +25,13 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    // Truncate if too long (keep first ~60k chars to stay within context limits)
     const truncatedText = text.length > 60000 ? text.slice(0, 60000) : text;
+
+    let userMessage = `Erstelle Karteikarten aus diesen Vorlesungsfolien. Fokussiere dich auf das Thema der Vorlesung (siehe Titelfolie) und decke alle fachlich relevanten Inhalte lückenlos ab, einschließlich Grafiken:\n\n${truncatedText}`;
+
+    if (customPrompt) {
+      userMessage += `\n\nZUSÄTZLICHE ANWEISUNGEN DES NUTZERS:\n${customPrompt}`;
+    }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -49,11 +54,12 @@ WICHTIGE REGELN:
 5. Decke ALLE thematisch relevanten Inhalte LÜCKENLOS ab - auch Details, Definitionen, Formeln, Beispiele, Aufzählungen und Konzepte. Orientiere dich dabei an den Lernzielen als Leitfaden.
 6. Wenn eine Folie Grafiken enthält (markiert mit [Diese Folie enthält X Grafik(en)]), erstelle Karteikarten dazu.
 7. Die Antworten sollen den exakten Inhalt der Folien wiedergeben.
-8. Erstelle so viele Karteikarten wie nötig, um den GESAMTEN prüfungsrelevanten Stoff abzudecken.`,
+8. Erstelle so viele Karteikarten wie nötig, um den GESAMTEN prüfungsrelevanten Stoff abzudecken.
+9. Wenn der Nutzer zusätzliche Anweisungen gibt, befolge diese mit höchster Priorität.`,
           },
           {
             role: "user",
-            content: `Erstelle Karteikarten aus diesen Vorlesungsfolien. Fokussiere dich auf das Thema der Vorlesung (siehe Titelfolie) und decke alle fachlich relevanten Inhalte lückenlos ab, einschließlich Grafiken:\n\n${truncatedText}`,
+            content: userMessage,
           },
         ],
         tools: [
@@ -116,7 +122,6 @@ WICHTIGE REGELN:
       });
     }
 
-    // Fallback: try to parse content directly
     const content = data.choices?.[0]?.message?.content;
     if (content) {
       const jsonMatch = content.match(/\[[\s\S]*\]/);

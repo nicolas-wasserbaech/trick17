@@ -8,16 +8,24 @@ export interface PdfExtractionProgress {
   phase: "reading" | "extracting" | "done";
 }
 
-export async function extractTextFromPDF(
+export interface SlideData {
+  slideNumber: number;
+  text: string;
+  fullContent: string;
+  hasImages: boolean;
+  imageCount: number;
+}
+
+export async function extractSlidesFromPDF(
   file: File,
   onProgress?: (progress: PdfExtractionProgress) => void
-): Promise<string> {
+): Promise<SlideData[]> {
   onProgress?.({ current: 0, total: 1, phase: "reading" });
 
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const totalPages = pdf.numPages;
-  const pages: string[] = [];
+  const slides: SlideData[] = [];
 
   for (let i = 1; i <= totalPages; i++) {
     onProgress?.({ current: i, total: totalPages, phase: "extracting" });
@@ -29,22 +37,35 @@ export async function extractTextFromPDF(
       .join(" ")
       .trim();
 
-    // Also check for images/figures on the page
     const ops = await page.getOperatorList();
     const imageCount = ops.fnArray.filter(
       (fn: number) => fn === pdfjsLib.OPS.paintImageXObject || fn === pdfjsLib.OPS.paintXObject
     ).length;
 
-    let pageContent = `--- Folie ${i} ---\n${text}`;
+    let fullContent = `--- Folie ${i} ---\n${text}`;
     if (imageCount > 0) {
-      pageContent += `\n[Diese Folie enthält ${imageCount} Grafik(en)/Abbildung(en)]`;
+      fullContent += `\n[Diese Folie enthält ${imageCount} Grafik(en)/Abbildung(en)]`;
     }
 
     if (text || imageCount > 0) {
-      pages.push(pageContent);
+      slides.push({
+        slideNumber: i,
+        text,
+        fullContent,
+        hasImages: imageCount > 0,
+        imageCount,
+      });
     }
   }
 
   onProgress?.({ current: totalPages, total: totalPages, phase: "done" });
-  return pages.join("\n\n");
+  return slides;
+}
+
+export async function extractTextFromPDF(
+  file: File,
+  onProgress?: (progress: PdfExtractionProgress) => void
+): Promise<string> {
+  const slides = await extractSlidesFromPDF(file, onProgress);
+  return slides.map(s => s.fullContent).join("\n\n");
 }

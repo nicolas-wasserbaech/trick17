@@ -99,7 +99,7 @@ const Index = () => {
       if (options.mcQuestions) {
         setProgressPercent(options.flashcards ? 65 : 35);
         setProgressLabel("KI erstellt MC-Fragen…");
-        const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
+        const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt: options.customPrompt } });
         if (mcError) throw mcError;
 
         if (mcData?.questions && Array.isArray(mcData.questions)) {

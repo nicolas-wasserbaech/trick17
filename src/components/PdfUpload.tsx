@@ -44,6 +44,24 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
       const extracted = await extractSlidesFromPDF(file);
       setSlides(extracted);
       setExcludedSlides(new Set());
+
+      // Generate thumbnails
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const thumbs: Record<number, string> = {};
+      for (const slide of extracted) {
+        try {
+          const page = await pdf.getPage(slide.slideNumber);
+          const viewport = page.getViewport({ scale: 0.3 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d")!;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          thumbs[slide.slideNumber] = canvas.toDataURL("image/jpeg", 0.6);
+        } catch {}
+      }
+      setThumbnails(thumbs);
     } catch (e) {
       console.error("Slide extraction error:", e);
     } finally {

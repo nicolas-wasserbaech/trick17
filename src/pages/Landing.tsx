@@ -98,7 +98,7 @@ export default function Landing() {
             className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-foreground leading-tight"
           >
             Deine Vorlesungsfolien.{" "}
-            <span className="text-primary">Deine Lernkarten.</span>
+            <span className="text-primary">Dein Lernassistent.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -106,7 +106,7 @@ export default function Landing() {
             transition={{ delay: 0.3, duration: 0.5 }}
             className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto"
           >
-            Trick17 verwandelt PDFs in Karteikarten und MC-Fragen – unterstützt durch einen KI-Chat, der dir beim Lernen hilft.
+            Trick17 verwandelt PDFs in Karteikarten und MC-Fragen, zeigt dir deine Folien mit KI-Chat und gibt dir volle Kontrolle über die Generierung.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}

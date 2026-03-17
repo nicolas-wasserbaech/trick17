@@ -161,24 +161,31 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
                 Folien auswählen ({slides.length - excludedSlides.size} / {slides.length} aktiv)
               </button>
               {showSlides && (
-                <ScrollArea className="max-h-48 border border-border rounded-md p-2">
-                  <div className="space-y-1">
+                <ScrollArea className="h-64 border border-border rounded-md p-2">
+                  <div className="space-y-1.5 pr-3">
                     {slides.map((slide) => (
                       <label
                         key={slide.slideNumber}
-                        className={`flex items-start gap-2 px-2 py-1.5 rounded cursor-pointer hover:bg-muted/50 transition-colors ${
-                          excludedSlides.has(slide.slideNumber) ? "opacity-50" : ""
+                        className={`flex items-start gap-2.5 px-2 py-2 rounded cursor-pointer hover:bg-muted/50 transition-colors ${
+                          excludedSlides.has(slide.slideNumber) ? "opacity-40" : ""
                         }`}
                       >
                         <Checkbox
                           checked={!excludedSlides.has(slide.slideNumber)}
                           onCheckedChange={() => toggleSlide(slide.slideNumber)}
-                          className="mt-0.5"
+                          className="mt-3"
                         />
+                        {thumbnails[slide.slideNumber] && (
+                          <img
+                            src={thumbnails[slide.slideNumber]}
+                            alt={`Folie ${slide.slideNumber}`}
+                            className="w-16 h-auto rounded border border-border shrink-0 object-contain bg-white"
+                          />
+                        )}
                         <div className="min-w-0 flex-1">
                           <span className="text-xs font-medium text-foreground">Folie {slide.slideNumber}</span>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {slide.text.slice(0, 80) || (slide.hasImages ? `[${slide.imageCount} Grafik(en)]` : "Kein Text")}
+                          <p className="text-xs text-muted-foreground line-clamp-2">
+                            {slide.text.slice(0, 100) || (slide.hasImages ? `[${slide.imageCount} Grafik(en)]` : "Kein Text")}
                           </p>
                         </div>
                       </label>

@@ -184,9 +184,9 @@ export default function Landing() {
           </h2>
           <div className="grid sm:grid-cols-3 gap-10">
             {[
-              { step: "1", title: "PDF hochladen", desc: "Wähle deine Vorlesungsfolien aus und lade sie hoch." },
-              { step: "2", title: "Generieren lassen", desc: "Die KI erstellt Karteikarten und MC-Fragen aus dem Inhalt." },
-              { step: "3", title: "Lernen & Fragen", desc: "Lerne mit den Karten und nutze den KI-Chat bei Unklarheiten." },
+              { step: "1", title: "PDF hochladen", desc: "Wähle deine Vorlesungsfolien aus und lade sie hoch. Wähle einzelne Folien ab und gib der KI eigene Anweisungen." },
+              { step: "2", title: "Generieren & Durchblättern", desc: "Die KI erstellt Karteikarten und MC-Fragen. In der Folien-Übersicht kannst du jede Folie mit KI-Chat durchgehen." },
+              { step: "3", title: "Lernen & Fragen", desc: "Lerne mit Karten, löse Quizfragen und stelle dem KI-Chat jederzeit Fragen zum aktuellen Inhalt." },
             ].map((item, i) => (
               <motion.div
                 key={item.step}

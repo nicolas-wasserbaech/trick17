@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { FileText, Brain, MessageCircle, Layers, Zap, Shield } from "lucide-react";
+import { FileText, Brain, MessageCircle, Layers, Zap, Shield, Eye, SlidersHorizontal, Sparkles } from "lucide-react";
 import trick17Logo from "@/assets/trick17-logo.png";
 
 const features = [
@@ -9,6 +9,12 @@ const features = [
     icon: FileText,
     title: "PDF hochladen",
     description: "Lade deine Vorlesungsfolien als PDF hoch – der Text wird automatisch extrahiert.",
+  },
+  {
+    icon: Eye,
+    title: "Folien-Übersicht",
+    description: "Blättere durch deine Original-Folien direkt in der App – mit integriertem KI-Chat für Fragen zum aktuellen Folieninhalt.",
+    highlight: true,
   },
   {
     icon: Brain,
@@ -21,9 +27,15 @@ const features = [
     description: "Teste dein Wissen mit automatisch generierten Multiple-Choice-Fragen.",
   },
   {
+    icon: SlidersHorizontal,
+    title: "Volle Kontrolle",
+    description: "Wähle einzelne Folien ab und gib der KI eigene Anweisungen – für maßgeschneiderte Lernkarten und Quizfragen.",
+    highlight: true,
+  },
+  {
     icon: MessageCircle,
     title: "KI-Chat zum Lernen",
-    description: "Stelle Fragen zur aktuellen Karte oder Aufgabe – der KI-Assistent hilft dir weiter.",
+    description: "Stelle Fragen zur aktuellen Karte, MC-Frage oder Folie – der KI-Assistent kennt den Kontext und hilft dir gezielt weiter.",
   },
   {
     icon: Zap,
@@ -86,7 +98,7 @@ export default function Landing() {
             className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-foreground leading-tight"
           >
             Deine Vorlesungsfolien.{" "}
-            <span className="text-primary">Deine Lernkarten.</span>
+            <span className="text-primary">Dein Lernassistent.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -94,7 +106,7 @@ export default function Landing() {
             transition={{ delay: 0.3, duration: 0.5 }}
             className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto"
           >
-            Trick17 verwandelt PDFs in Karteikarten und MC-Fragen – unterstützt durch einen KI-Chat, der dir beim Lernen hilft.
+            Trick17 verwandelt PDFs in Karteikarten und MC-Fragen, zeigt dir deine Folien mit KI-Chat und gibt dir volle Kontrolle über die Generierung.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -126,7 +138,7 @@ export default function Landing() {
             Von der PDF bis zur Prüfungsvorbereitung – in wenigen Klicks.
           </p>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((f, i) => (
             <motion.div
               key={f.title}
@@ -135,13 +147,30 @@ export default function Landing() {
               whileInView="visible"
               viewport={{ once: true, margin: "-40px" }}
               variants={fadeUp}
-              className="group rounded-xl border border-border bg-card p-6 hover:shadow-lg hover:border-primary/30 transition-all duration-300"
+              className={`group rounded-xl border p-6 hover:shadow-lg transition-all duration-300 ${
+                (f as any).highlight
+                  ? "border-primary/40 bg-primary/5 hover:border-primary/60 lg:col-span-2"
+                  : "border-border bg-card hover:border-primary/30"
+              }`}
             >
-              <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                <f.icon className="w-5 h-5 text-primary" />
+              <div className="flex items-start gap-4">
+                <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  (f as any).highlight ? "bg-primary/20 group-hover:bg-primary/30" : "bg-primary/10 group-hover:bg-primary/20"
+                }`}>
+                  <f.icon className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display font-semibold text-foreground text-lg">{f.title}</h3>
+                    {(f as any).highlight && (
+                      <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary/15 text-primary px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" /> Neu
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-muted-foreground text-sm leading-relaxed">{f.description}</p>
+                </div>
               </div>
-              <h3 className="font-display font-semibold text-foreground text-lg">{f.title}</h3>
-              <p className="mt-2 text-muted-foreground text-sm leading-relaxed">{f.description}</p>
             </motion.div>
           ))}
         </div>
@@ -155,9 +184,9 @@ export default function Landing() {
           </h2>
           <div className="grid sm:grid-cols-3 gap-10">
             {[
-              { step: "1", title: "PDF hochladen", desc: "Wähle deine Vorlesungsfolien aus und lade sie hoch." },
-              { step: "2", title: "Generieren lassen", desc: "Die KI erstellt Karteikarten und MC-Fragen aus dem Inhalt." },
-              { step: "3", title: "Lernen & Fragen", desc: "Lerne mit den Karten und nutze den KI-Chat bei Unklarheiten." },
+              { step: "1", title: "PDF hochladen", desc: "Wähle deine Vorlesungsfolien aus und lade sie hoch. Wähle einzelne Folien ab und gib der KI eigene Anweisungen." },
+              { step: "2", title: "Generieren & Durchblättern", desc: "Die KI erstellt Karteikarten und MC-Fragen. In der Folien-Übersicht kannst du jede Folie mit KI-Chat durchgehen." },
+              { step: "3", title: "Lernen & Fragen", desc: "Lerne mit Karten, löse Quizfragen und stelle dem KI-Chat jederzeit Fragen zum aktuellen Inhalt." },
             ].map((item, i) => (
               <motion.div
                 key={item.step}

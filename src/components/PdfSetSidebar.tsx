@@ -67,6 +67,7 @@ interface Folder {
   name: string;
   color: string;
   created_at: string;
+  deleted_at: string | null;
 }
 
 export interface SelectedContent {
@@ -185,12 +186,51 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const handleDeleteFolder = (folderId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    showConfirm("Ordner löschen?", "Der Ordner wird gelöscht. Die enthaltenen PDFs werden nicht gelöscht, sondern nur aus dem Ordner entfernt.", async () => {
-      // Unassign PDFs first
-      await supabase.from("pdf_sets").update({ folder_id: null }).eq("folder_id", folderId);
+    const folderSets = sets.filter((s) => s.folder_id === folderId && !s.deleted_at);
+    const msg = folderSets.length > 0
+      ? `Der Ordner und ${folderSets.length} enthaltene${folderSets.length === 1 ? "r" : ""} Foliensatz${folderSets.length !== 1 ? "̈e" : ""} werden in den Papierkorb verschoben.`
+      : "Der leere Ordner wird in den Papierkorb verschoben.";
+    showConfirm("Ordner in Papierkorb verschieben?", msg, async () => {
+      const now = new Date().toISOString();
+      // Soft-delete all PDFs in this folder
+      if (folderSets.length > 0) {
+        await supabase.from("pdf_sets").update({ deleted_at: now }).in("id", folderSets.map((s) => s.id));
+      }
+      // Soft-delete the folder itself
+      await supabase.from("folders").update({ deleted_at: now }).eq("id", folderId);
+      fetchAll();
+      // Clear selection if any of the folder's PDFs were selected
+      if (selected && folderSets.some((s) => s.id === selected.pdfSetId)) onNewUpload();
+      toast({ title: "Ordner in Papierkorb verschoben" });
+    });
+  };
+
+  const handleRestoreFolder = async (folderId: string) => {
+    // Restore folder and all its PDFs
+    const folderSets = sets.filter((s) => s.folder_id === folderId && !!s.deleted_at);
+    if (folderSets.length > 0) {
+      await supabase.from("pdf_sets").update({ deleted_at: null }).in("id", folderSets.map((s) => s.id));
+    }
+    await supabase.from("folders").update({ deleted_at: null }).eq("id", folderId);
+    fetchAll();
+    toast({ title: "Ordner wiederhergestellt" });
+  };
+
+  const handlePermanentDeleteFolder = (folderId: string) => {
+    const folderSets = sets.filter((s) => s.folder_id === folderId);
+    showConfirm("Ordner endgültig löschen?", "Der Ordner und alle enthaltenen Foliensätze werden unwiderruflich entfernt.", async () => {
+      // Delete PDF files from storage
+      const filePaths = folderSets.map((s) => s.pdf_file_path).filter((p): p is string => !!p);
+      if (filePaths.length > 0) {
+        await supabase.storage.from("pdfs").remove(filePaths);
+      }
+      // Delete PDFs (cascade will delete flashcards/mc)
+      if (folderSets.length > 0) {
+        await supabase.from("pdf_sets").delete().in("id", folderSets.map((s) => s.id));
+      }
       await supabase.from("folders").delete().eq("id", folderId);
       fetchAll();
-      toast({ title: "Ordner gelöscht" });
+      toast({ title: "Ordner endgültig gelöscht" });
     });
   };
 
@@ -283,10 +323,12 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
       const trashPdfIds = trashedSets.map((s) => s.id);
       const trashFcIds = trashedFcSets.map((s) => s.id);
       const trashMcIds = trashedMcSets.map((s) => s.id);
+      const trashFolderIds = trashedFolders.map((f) => f.id);
       await Promise.all([
         ...(trashPdfIds.length ? [supabase.from("pdf_sets").delete().in("id", trashPdfIds)] : []),
         ...(trashFcIds.length ? [supabase.from("flashcard_sets").delete().in("id", trashFcIds)] : []),
         ...(trashMcIds.length ? [supabase.from("mc_question_sets").delete().in("id", trashMcIds)] : []),
+        ...(trashFolderIds.length ? [supabase.from("folders").delete().in("id", trashFolderIds)] : []),
       ]);
       fetchAll();
       setTrashOpen(false);
@@ -298,9 +340,10 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const trashedSets = sets.filter((s) => !!s.deleted_at);
   const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
   const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
-  const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
+  const trashedFolders = folders.filter((f) => !!f.deleted_at);
+  const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length + trashedFolders.length;
 
-  const sortedFolders = [...folders].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const sortedFolders = [...folders].filter((f) => !f.deleted_at).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const unfolderedSets = activeSets.filter((s) => !s.folder_id);
 
   // Drag & drop state
@@ -805,6 +848,35 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
           {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
+          )}
+          {trashedFolders.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <FolderOpen className="w-3.5 h-3.5" /> Ordner
+              </p>
+              {trashedFolders.map((folder) => {
+                const folderPdfs = sets.filter((s) => s.folder_id === folder.id);
+                const daysAgo = folder.deleted_at ? Math.floor((Date.now() - new Date(folder.deleted_at).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+                const colorCls = getColorClasses(folder.color);
+                return (
+                  <div key={folder.id} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-md border border-border", colorCls.bg)}>
+                    <FolderOpen className={cn("w-4 h-4 shrink-0", colorCls.text)} />
+                    <div className="flex-1 min-w-0">
+                      <span className={cn("truncate block text-sm", colorCls.text)}>{folder.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {folderPdfs.length} Foliensatz{folderPdfs.length !== 1 ? "̈e" : ""} · gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleRestoreFolder(folder.id)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={() => handlePermanentDeleteFolder(folder.id)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
           )}
           {trashedSets.length > 0 && (
             <div className="space-y-1.5">

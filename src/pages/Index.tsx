@@ -165,7 +165,13 @@ const Index = () => {
     }
   };
 
-  const handleRegenerate = async (pdfSetId: string, type: "flashcards" | "mc") => {
+  const showRegenDialog = (pdfSetId: string, type: "flashcards" | "mc") => {
+    setRegenPrompt("");
+    setRegenDialog({ pdfSetId, type });
+  };
+
+  const handleRegenerate = async (pdfSetId: string, type: "flashcards" | "mc", customPrompt?: string) => {
+    setRegenDialog(null);
     setIsProcessing(true);
     setProgressPercent(10);
     setProgressLabel(type === "flashcards" ? "KI erstellt neue Karteikarten…" : "KI erstellt neue MC-Fragen…");

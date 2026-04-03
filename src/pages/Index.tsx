@@ -206,7 +206,7 @@ const Index = () => {
         }
       } else {
         setProgressPercent(40);
-        const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
+        const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt } });
         if (error) throw error;
         if (mcData?.questions) {
           const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();

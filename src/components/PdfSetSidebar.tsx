@@ -186,12 +186,51 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
   const handleDeleteFolder = (folderId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    showConfirm("Ordner löschen?", "Der Ordner wird gelöscht. Die enthaltenen PDFs werden nicht gelöscht, sondern nur aus dem Ordner entfernt.", async () => {
-      // Unassign PDFs first
-      await supabase.from("pdf_sets").update({ folder_id: null }).eq("folder_id", folderId);
+    const folderSets = sets.filter((s) => s.folder_id === folderId && !s.deleted_at);
+    const msg = folderSets.length > 0
+      ? `Der Ordner und ${folderSets.length} enthaltene${folderSets.length === 1 ? "r" : ""} Foliensatz${folderSets.length !== 1 ? "̈e" : ""} werden in den Papierkorb verschoben.`
+      : "Der leere Ordner wird in den Papierkorb verschoben.";
+    showConfirm("Ordner in Papierkorb verschieben?", msg, async () => {
+      const now = new Date().toISOString();
+      // Soft-delete all PDFs in this folder
+      if (folderSets.length > 0) {
+        await supabase.from("pdf_sets").update({ deleted_at: now }).in("id", folderSets.map((s) => s.id));
+      }
+      // Soft-delete the folder itself
+      await supabase.from("folders").update({ deleted_at: now }).eq("id", folderId);
+      fetchAll();
+      // Clear selection if any of the folder's PDFs were selected
+      if (selected && folderSets.some((s) => s.id === selected.pdfSetId)) onNewUpload();
+      toast({ title: "Ordner in Papierkorb verschoben" });
+    });
+  };
+
+  const handleRestoreFolder = async (folderId: string) => {
+    // Restore folder and all its PDFs
+    const folderSets = sets.filter((s) => s.folder_id === folderId && !!s.deleted_at);
+    if (folderSets.length > 0) {
+      await supabase.from("pdf_sets").update({ deleted_at: null }).in("id", folderSets.map((s) => s.id));
+    }
+    await supabase.from("folders").update({ deleted_at: null }).eq("id", folderId);
+    fetchAll();
+    toast({ title: "Ordner wiederhergestellt" });
+  };
+
+  const handlePermanentDeleteFolder = (folderId: string) => {
+    const folderSets = sets.filter((s) => s.folder_id === folderId);
+    showConfirm("Ordner endgültig löschen?", "Der Ordner und alle enthaltenen Foliensätze werden unwiderruflich entfernt.", async () => {
+      // Delete PDF files from storage
+      const filePaths = folderSets.map((s) => s.pdf_file_path).filter((p): p is string => !!p);
+      if (filePaths.length > 0) {
+        await supabase.storage.from("pdfs").remove(filePaths);
+      }
+      // Delete PDFs (cascade will delete flashcards/mc)
+      if (folderSets.length > 0) {
+        await supabase.from("pdf_sets").delete().in("id", folderSets.map((s) => s.id));
+      }
       await supabase.from("folders").delete().eq("id", folderId);
       fetchAll();
-      toast({ title: "Ordner gelöscht" });
+      toast({ title: "Ordner endgültig gelöscht" });
     });
   };
 

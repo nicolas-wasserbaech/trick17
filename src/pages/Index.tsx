@@ -279,7 +279,7 @@ const Index = () => {
                   questions={mcQuestions}
                   onReset={handleReset}
                   onIndexChange={setCurrentMcIndex}
-                  onRegenerate={selected?.pdfSetId ? () => handleRegenerate(selected.pdfSetId, "mc") : undefined}
+                  onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "mc") : undefined}
                   isRegenerating={isProcessing}
                 />
               ) : (

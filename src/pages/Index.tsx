@@ -248,7 +248,7 @@ const Index = () => {
             refreshTrigger={refreshTrigger}
           />
 
-          <main className="flex-1 flex items-center justify-center px-4 py-12 overflow-y-auto">
+          <main className="flex-1 flex items-start justify-center px-4 py-8 overflow-y-auto">
             {hasContent ? (
               selected?.type === "flashcards" && cards ? (
                 <FlashcardDeck

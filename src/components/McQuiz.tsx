@@ -112,7 +112,7 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-xl mx-auto flex flex-col gap-6"
+        className="w-full max-w-xl mx-auto flex flex-col gap-6 pb-8"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-display font-semibold text-foreground">

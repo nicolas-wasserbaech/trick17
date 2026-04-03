@@ -28,6 +28,8 @@ const Index = () => {
   const [progressPercent, setProgressPercent] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [regenDialog, setRegenDialog] = useState<{ pdfSetId: string; type: "flashcards" | "mc" } | null>(null);
+  const [regenPrompt, setRegenPrompt] = useState("");
   const [chatHintKey, setChatHintKey] = useState(0);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [currentMcIndex, setCurrentMcIndex] = useState(0);

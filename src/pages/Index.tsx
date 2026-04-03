@@ -260,7 +260,7 @@ const Index = () => {
             selected={selected}
             onSelect={loadSubSet}
             onNewUpload={handleReset}
-            onRegenerate={handleRegenerate}
+            onRegenerate={showRegenDialog}
             refreshTrigger={refreshTrigger}
           />
 

@@ -313,6 +313,42 @@ const Index = () => {
 
         <AiChat context={chatContext} hintTrigger={chatHintKey} />
       </SidebarProvider>
+
+      {/* Regenerate prompt dialog */}
+      <Dialog open={!!regenDialog} onOpenChange={(open) => { if (!open) setRegenDialog(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display">
+              {regenDialog?.type === "flashcards" ? "Neue Karteikarten erstellen" : "Neue MC-Fragen erstellen"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-sm text-muted-foreground" htmlFor="regen-prompt">
+                Optionale Anweisungen an die KI
+              </label>
+              <Textarea
+                id="regen-prompt"
+                value={regenPrompt}
+                onChange={(e) => setRegenPrompt(e.target.value)}
+                placeholder="z.B. 'Fokus auf Kapitel 3' oder 'Schwierigere Fragen'"
+                className="min-h-[80px] text-sm"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setRegenDialog(null)}>
+                Abbrechen
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => regenDialog && handleRegenerate(regenDialog.pdfSetId, regenDialog.type, regenPrompt.trim() || undefined)}
+              >
+                Erstellen
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

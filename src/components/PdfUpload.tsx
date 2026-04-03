@@ -215,8 +215,12 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
             />
           </div>
 
-          <Button onClick={handleStart} disabled={!generateFlashcards && !generateMc} className="w-full">
-            Erstellen
+          <Button
+            onClick={handleStart}
+            disabled={(!generateFlashcards && !generateMc) || (slides.length > 0 && excludedSlides.size === slides.length)}
+            className="w-full"
+          >
+            {slides.length > 0 && excludedSlides.size === slides.length ? "Keine Folien ausgewählt" : "Erstellen"}
           </Button>
         </motion.div>
       ) : (

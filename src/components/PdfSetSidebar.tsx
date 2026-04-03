@@ -323,10 +323,12 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
       const trashPdfIds = trashedSets.map((s) => s.id);
       const trashFcIds = trashedFcSets.map((s) => s.id);
       const trashMcIds = trashedMcSets.map((s) => s.id);
+      const trashFolderIds = trashedFolders.map((f) => f.id);
       await Promise.all([
         ...(trashPdfIds.length ? [supabase.from("pdf_sets").delete().in("id", trashPdfIds)] : []),
         ...(trashFcIds.length ? [supabase.from("flashcard_sets").delete().in("id", trashFcIds)] : []),
         ...(trashMcIds.length ? [supabase.from("mc_question_sets").delete().in("id", trashMcIds)] : []),
+        ...(trashFolderIds.length ? [supabase.from("folders").delete().in("id", trashFolderIds)] : []),
       ]);
       fetchAll();
       setTrashOpen(false);

@@ -849,6 +849,35 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
           {totalTrashed === 0 && (
             <p className="text-sm text-muted-foreground text-center py-6">Der Papierkorb ist leer.</p>
           )}
+          {trashedFolders.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">
+                <FolderOpen className="w-3.5 h-3.5" /> Ordner
+              </p>
+              {trashedFolders.map((folder) => {
+                const folderPdfs = sets.filter((s) => s.folder_id === folder.id);
+                const daysAgo = folder.deleted_at ? Math.floor((Date.now() - new Date(folder.deleted_at).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+                const colorCls = getColorClasses(folder.color);
+                return (
+                  <div key={folder.id} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-md border border-border", colorCls.bg)}>
+                    <FolderOpen className={cn("w-4 h-4 shrink-0", colorCls.text)} />
+                    <div className="flex-1 min-w-0">
+                      <span className={cn("truncate block text-sm", colorCls.text)}>{folder.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {folderPdfs.length} Foliensatz{folderPdfs.length !== 1 ? "̈e" : ""} · gelöscht {daysAgo === 0 ? "heute" : `vor ${daysAgo} Tag${daysAgo !== 1 ? "en" : ""}`}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleRestoreFolder(folder.id)} title="Wiederherstellen">
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" onClick={() => handlePermanentDeleteFolder(folder.id)} title="Endgültig löschen">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {trashedSets.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 px-1">

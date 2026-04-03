@@ -338,9 +338,10 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const trashedSets = sets.filter((s) => !!s.deleted_at);
   const trashedFcSets = fcSets.filter((s) => !!s.deleted_at);
   const trashedMcSets = mcSets.filter((s) => !!s.deleted_at);
-  const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length;
+  const trashedFolders = folders.filter((f) => !!f.deleted_at);
+  const totalTrashed = trashedSets.length + trashedFcSets.length + trashedMcSets.length + trashedFolders.length;
 
-  const sortedFolders = [...folders].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const sortedFolders = [...folders].filter((f) => !f.deleted_at).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const unfolderedSets = activeSets.filter((s) => !s.folder_id);
 
   // Drag & drop state

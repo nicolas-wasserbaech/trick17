@@ -193,7 +193,7 @@ const Index = () => {
 
       if (type === "flashcards") {
         setProgressPercent(40);
-        const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
+        const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt } });
         if (error) throw error;
         if (fcData?.cards) {
           const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();

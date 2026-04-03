@@ -11,6 +11,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import trick17Logo from "@/assets/trick17-logo.png";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 const Index = () => {
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -20,6 +28,8 @@ const Index = () => {
   const [progressPercent, setProgressPercent] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [regenDialog, setRegenDialog] = useState<{ pdfSetId: string; type: "flashcards" | "mc" } | null>(null);
+  const [regenPrompt, setRegenPrompt] = useState("");
   const [chatHintKey, setChatHintKey] = useState(0);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [currentMcIndex, setCurrentMcIndex] = useState(0);
@@ -155,7 +165,13 @@ const Index = () => {
     }
   };
 
-  const handleRegenerate = async (pdfSetId: string, type: "flashcards" | "mc") => {
+  const showRegenDialog = (pdfSetId: string, type: "flashcards" | "mc") => {
+    setRegenPrompt("");
+    setRegenDialog({ pdfSetId, type });
+  };
+
+  const handleRegenerate = async (pdfSetId: string, type: "flashcards" | "mc", customPrompt?: string) => {
+    setRegenDialog(null);
     setIsProcessing(true);
     setProgressPercent(10);
     setProgressLabel(type === "flashcards" ? "KI erstellt neue Karteikarten…" : "KI erstellt neue MC-Fragen…");
@@ -177,7 +193,7 @@ const Index = () => {
 
       if (type === "flashcards") {
         setProgressPercent(40);
-        const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text } });
+        const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt } });
         if (error) throw error;
         if (fcData?.cards) {
           const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
@@ -190,7 +206,7 @@ const Index = () => {
         }
       } else {
         setProgressPercent(40);
-        const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text } });
+        const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt } });
         if (error) throw error;
         if (mcData?.questions) {
           const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
@@ -244,7 +260,7 @@ const Index = () => {
             selected={selected}
             onSelect={loadSubSet}
             onNewUpload={handleReset}
-            onRegenerate={handleRegenerate}
+            onRegenerate={showRegenDialog}
             refreshTrigger={refreshTrigger}
           />
 
@@ -255,7 +271,7 @@ const Index = () => {
                   cards={cards}
                   onReset={handleReset}
                   onIndexChange={setCurrentCardIndex}
-                  onRegenerate={selected?.pdfSetId ? () => handleRegenerate(selected.pdfSetId, "flashcards") : undefined}
+                  onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "flashcards") : undefined}
                   isRegenerating={isProcessing}
                 />
               ) : selected?.type === "mc" && mcQuestions ? (
@@ -263,7 +279,7 @@ const Index = () => {
                   questions={mcQuestions}
                   onReset={handleReset}
                   onIndexChange={setCurrentMcIndex}
-                  onRegenerate={selected?.pdfSetId ? () => handleRegenerate(selected.pdfSetId, "mc") : undefined}
+                  onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "mc") : undefined}
                   isRegenerating={isProcessing}
                 />
               ) : (
@@ -297,6 +313,42 @@ const Index = () => {
 
         <AiChat context={chatContext} hintTrigger={chatHintKey} />
       </SidebarProvider>
+
+      {/* Regenerate prompt dialog */}
+      <Dialog open={!!regenDialog} onOpenChange={(open) => { if (!open) setRegenDialog(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display">
+              {regenDialog?.type === "flashcards" ? "Neue Karteikarten erstellen" : "Neue MC-Fragen erstellen"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-sm text-muted-foreground" htmlFor="regen-prompt">
+                Optionale Anweisungen an die KI
+              </label>
+              <Textarea
+                id="regen-prompt"
+                value={regenPrompt}
+                onChange={(e) => setRegenPrompt(e.target.value)}
+                placeholder="z.B. 'Fokus auf Kapitel 3' oder 'Schwierigere Fragen'"
+                className="min-h-[80px] text-sm"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setRegenDialog(null)}>
+                Abbrechen
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => regenDialog && handleRegenerate(regenDialog.pdfSetId, regenDialog.type, regenPrompt.trim() || undefined)}
+              >
+                Erstellen
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

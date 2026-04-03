@@ -271,7 +271,7 @@ const Index = () => {
                   cards={cards}
                   onReset={handleReset}
                   onIndexChange={setCurrentCardIndex}
-                  onRegenerate={selected?.pdfSetId ? () => handleRegenerate(selected.pdfSetId, "flashcards") : undefined}
+                  onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "flashcards") : undefined}
                   isRegenerating={isProcessing}
                 />
               ) : selected?.type === "mc" && mcQuestions ? (

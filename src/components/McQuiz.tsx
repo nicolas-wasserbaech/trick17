@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Button } from "./ui/button";
 import { ChevronLeft, ChevronRight, RefreshCw, Check, X, Flag } from "lucide-react";
 import { motion } from "framer-motion";
-import { Progress } from "./ui/progress";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -34,6 +33,7 @@ interface McQuizProps {
   onIndexChange?: (index: number) => void;
   onRegenerate?: () => void;
   isRegenerating?: boolean;
+  onSetComplete?: () => void;
 }
 
 interface QuestionResult {
@@ -41,7 +41,7 @@ interface QuestionResult {
   isCorrect: boolean;
 }
 
-export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRegenerating }: McQuizProps) {
+export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRegenerating, onSetComplete }: McQuizProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -51,9 +51,9 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
   const [results, setResults] = useState<Map<number, QuestionResult>>(new Map());
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showResultsDialog, setShowResultsDialog] = useState(false);
+  const [hasTriggeredComplete, setHasTriggeredComplete] = useState(false);
 
   const q = questions[currentIndex];
-  const progress = ((currentIndex + 1) / questions.length) * 100;
   const isLastQuestion = currentIndex === questions.length - 1;
   const allAnswered = answeredSet.size === questions.length;
 
@@ -97,6 +97,10 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
   const handleFinish = () => {
     if (allAnswered) {
       setShowResultsDialog(true);
+      if (!hasTriggeredComplete) {
+        setHasTriggeredComplete(true);
+        onSetComplete?.();
+      }
     } else {
       setShowConfirmDialog(true);
     }
@@ -105,6 +109,10 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
   const confirmFinish = () => {
     setShowConfirmDialog(false);
     setShowResultsDialog(true);
+    if (!hasTriggeredComplete) {
+      setHasTriggeredComplete(true);
+      onSetComplete?.();
+    }
   };
 
   return (

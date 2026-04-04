@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { GuestProvider } from "@/contexts/GuestContext";
 import Index from "./pages/Index";
 import PdfOverview from "./pages/PdfOverview";
 import Auth from "./pages/Auth";
@@ -41,14 +42,16 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/app" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-            <Route path="/app/pdf/:id" element={<ProtectedRoute><PdfOverview /></ProtectedRoute>} />
-            <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <GuestProvider>
+            <Routes>
+              <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
+              <Route path="/app" element={<Index />} />
+              <Route path="/app/pdf/:id" element={<ProtectedRoute><PdfOverview /></ProtectedRoute>} />
+              <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </GuestProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

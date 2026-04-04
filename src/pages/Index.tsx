@@ -5,12 +5,15 @@ import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
 import { AiChat } from "@/components/AiChat";
+import { GuestBanner } from "@/components/GuestBanner";
+import { AuthPromptDialog } from "@/components/AuthPromptDialog";
 import { SlideData } from "@/lib/pdf-parser";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useGuest } from "@/contexts/GuestContext";
 import { useToast } from "@/hooks/use-toast";
 import trick17Logo from "@/assets/trick17-logo.png";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import {
   Dialog,
   DialogContent,
@@ -33,9 +36,13 @@ const Index = () => {
   const [chatHintKey, setChatHintKey] = useState(0);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [currentMcIndex, setCurrentMcIndex] = useState(0);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const { addGuestPdfSet, addGuestFlashcardSet, addGuestMcSet, guestData } = useGuest();
   const navigate = useNavigate();
+
+  const isGuest = !user;
 
   const chatContext = useMemo(() => {
     if (selected?.type === "flashcards" && cards && cards[currentCardIndex]) {
@@ -55,7 +62,6 @@ const Index = () => {
     setProgressLabel("PDF wird verarbeitet…");
 
     try {
-      // Filter slides by exclusion
       const activeSlides = slides.filter(s => !options.excludedSlides.includes(s.slideNumber));
       const text = activeSlides.map(s => s.fullContent).join("\n\n");
 
@@ -69,65 +75,104 @@ const Index = () => {
       setProgressLabel("PDF wird gespeichert…");
 
       const name = file.name.replace(/\.pdf$/i, "");
-      
-      // Upload PDF file to storage
-      const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;
-      const { error: uploadError } = await supabase.storage.from("pdfs").upload(filePath, file);
-      if (uploadError) console.error("PDF upload error:", uploadError);
-
-      // Store full text (all slides) for future regeneration
       const fullText = slides.map(s => s.fullContent).join("\n\n");
 
-      const { data: pdfSet, error: insertError } = await supabase
-        .from("pdf_sets")
-        .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
-        .select("id")
-        .single();
-      if (insertError) throw insertError;
-      const pdfSetId = pdfSet.id;
+      if (isGuest) {
+        // Guest mode: use edge functions but store in memory
+        const guestPdfSetId = `guest-${crypto.randomUUID()}`;
+        let defaultType: "flashcards" | "mc" = "flashcards";
+        const newPdfSet = {
+          id: guestPdfSetId,
+          name,
+          extractedText: fullText,
+          flashcardSets: [] as { id: string; name: string; cards: Card[] }[],
+          mcQuestionSets: [] as { id: string; name: string; questions: McQuestion[] }[],
+        };
 
-      let defaultType: "flashcards" | "mc" = "flashcards";
-
-      if (options.flashcards) {
-        setProgressPercent(35);
-        setProgressLabel("KI erstellt Karteikarten…");
-        const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt: options.customPrompt } });
-        if (fcError) throw fcError;
-
-        if (fcData?.cards && Array.isArray(fcData.cards)) {
-          const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
-          if (fcSet) {
-            const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
-            await supabase.from("flashcards").insert(fcRows);
+        if (options.flashcards) {
+          setProgressPercent(35);
+          setProgressLabel("KI erstellt Karteikarten…");
+          const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt: options.customPrompt } });
+          if (fcError) throw fcError;
+          if (fcData?.cards && Array.isArray(fcData.cards)) {
+            const fcSetId = `guest-fc-${crypto.randomUUID()}`;
+            newPdfSet.flashcardSets.push({ id: fcSetId, name: "Satz 1", cards: fcData.cards });
+            setCards(fcData.cards);
+            defaultType = "flashcards";
           }
-          setCards(fcData.cards);
-          defaultType = "flashcards";
         }
-      }
 
-      if (options.mcQuestions) {
-        setProgressPercent(options.flashcards ? 65 : 35);
-        setProgressLabel("KI erstellt MC-Fragen…");
-        const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt: options.customPrompt } });
-        if (mcError) throw mcError;
-
-        if (mcData?.questions && Array.isArray(mcData.questions)) {
-          const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
-          if (mcSet) {
-            const mcRows = mcData.questions.map((q: McQuestion) => ({
-              pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
-              question: q.question, options: q.options, correct_indices: q.correct_indices,
-            }));
-            await supabase.from("mc_questions").insert(mcRows);
+        if (options.mcQuestions) {
+          setProgressPercent(options.flashcards ? 65 : 35);
+          setProgressLabel("KI erstellt MC-Fragen…");
+          const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt: options.customPrompt } });
+          if (mcError) throw mcError;
+          if (mcData?.questions && Array.isArray(mcData.questions)) {
+            const mcSetId = `guest-mc-${crypto.randomUUID()}`;
+            newPdfSet.mcQuestionSets.push({ id: mcSetId, name: "Satz 1", questions: mcData.questions });
+            setMcQuestions(mcData.questions);
+            if (!options.flashcards) defaultType = "mc";
           }
-          setMcQuestions(mcData.questions);
-          if (!options.flashcards) defaultType = "mc";
         }
-      }
 
-      setProgressPercent(100);
-      setSelected({ pdfSetId, type: defaultType, setId: "" });
-      setRefreshTrigger((t) => t + 1);
+        addGuestPdfSet(newPdfSet);
+        setProgressPercent(100);
+        setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: "" });
+      } else {
+        // Authenticated mode: use Supabase DB
+        const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;
+        const { error: uploadError } = await supabase.storage.from("pdfs").upload(filePath, file);
+        if (uploadError) console.error("PDF upload error:", uploadError);
+
+        const { data: pdfSet, error: insertError } = await supabase
+          .from("pdf_sets")
+          .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
+          .select("id")
+          .single();
+        if (insertError) throw insertError;
+        const pdfSetId = pdfSet.id;
+
+        let defaultType: "flashcards" | "mc" = "flashcards";
+
+        if (options.flashcards) {
+          setProgressPercent(35);
+          setProgressLabel("KI erstellt Karteikarten…");
+          const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt: options.customPrompt } });
+          if (fcError) throw fcError;
+          if (fcData?.cards && Array.isArray(fcData.cards)) {
+            const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+            if (fcSet) {
+              const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
+              await supabase.from("flashcards").insert(fcRows);
+            }
+            setCards(fcData.cards);
+            defaultType = "flashcards";
+          }
+        }
+
+        if (options.mcQuestions) {
+          setProgressPercent(options.flashcards ? 65 : 35);
+          setProgressLabel("KI erstellt MC-Fragen…");
+          const { data: mcData, error: mcError } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt: options.customPrompt } });
+          if (mcError) throw mcError;
+          if (mcData?.questions && Array.isArray(mcData.questions)) {
+            const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+            if (mcSet) {
+              const mcRows = mcData.questions.map((q: McQuestion) => ({
+                pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
+                question: q.question, options: q.options, correct_indices: q.correct_indices,
+              }));
+              await supabase.from("mc_questions").insert(mcRows);
+            }
+            setMcQuestions(mcData.questions);
+            if (!options.flashcards) defaultType = "mc";
+          }
+        }
+
+        setProgressPercent(100);
+        setSelected({ pdfSetId, type: defaultType, setId: "" });
+        setRefreshTrigger((t) => t + 1);
+      }
     } catch (e: any) {
       console.error(e);
       toast({ title: "Fehler", description: e.message || "Inhalte konnten nicht erstellt werden.", variant: "destructive" });
@@ -144,23 +189,36 @@ const Index = () => {
     setCurrentMcIndex(0);
     setChatHintKey((k) => k + 1);
 
-    if (sel.type === "flashcards") {
-      const { data } = await supabase
-        .from("flashcards")
-        .select("question, answer")
-        .eq("flashcard_set_id", sel.setId);
-      if (data && data.length > 0) setCards(data);
+    if (isGuest) {
+      // Load from guest data
+      const pdfSet = guestData.find((p) => p.id === sel.pdfSetId);
+      if (!pdfSet) return;
+      if (sel.type === "flashcards") {
+        const fcSet = pdfSet.flashcardSets.find((s) => s.id === sel.setId);
+        if (fcSet) setCards(fcSet.cards);
+      } else {
+        const mcSet = pdfSet.mcQuestionSets.find((s) => s.id === sel.setId);
+        if (mcSet) setMcQuestions(mcSet.questions);
+      }
     } else {
-      const { data } = await supabase
-        .from("mc_questions")
-        .select("question, options, correct_indices")
-        .eq("mc_question_set_id", sel.setId);
-      if (data && data.length > 0) {
-        setMcQuestions(data.map((q: any) => ({
-          question: q.question,
-          options: q.options as string[],
-          correct_indices: q.correct_indices as number[],
-        })));
+      if (sel.type === "flashcards") {
+        const { data } = await supabase
+          .from("flashcards")
+          .select("question, answer")
+          .eq("flashcard_set_id", sel.setId);
+        if (data && data.length > 0) setCards(data);
+      } else {
+        const { data } = await supabase
+          .from("mc_questions")
+          .select("question, options, correct_indices")
+          .eq("mc_question_set_id", sel.setId);
+        if (data && data.length > 0) {
+          setMcQuestions(data.map((q: any) => ({
+            question: q.question,
+            options: q.options as string[],
+            correct_indices: q.correct_indices as number[],
+          })));
+        }
       }
     }
   };
@@ -177,47 +235,75 @@ const Index = () => {
     setProgressLabel(type === "flashcards" ? "KI erstellt neue Karteikarten…" : "KI erstellt neue MC-Fragen…");
 
     try {
-      const { data: pdfSet } = await supabase
-        .from("pdf_sets")
-        .select("extracted_text")
-        .eq("id", pdfSetId)
-        .single();
-      if (!pdfSet?.extracted_text) throw new Error("Kein Text gefunden");
+      if (isGuest) {
+        const pdfSet = guestData.find((p) => p.id === pdfSetId);
+        if (!pdfSet) throw new Error("Kein Text gefunden");
+        const text = pdfSet.extractedText;
 
-      const text = pdfSet.extracted_text;
-
-      // Count existing sets for naming
-      const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
-      const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("pdf_set_id", pdfSetId);
-      const setNum = (count || 0) + 1;
-
-      if (type === "flashcards") {
-        setProgressPercent(40);
-        const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt } });
-        if (error) throw error;
-        if (fcData?.cards) {
-          const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
-          if (fcSet) {
-            const rows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
-            await supabase.from("flashcards").insert(rows);
+        if (type === "flashcards") {
+          setProgressPercent(40);
+          const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt } });
+          if (error) throw error;
+          if (fcData?.cards) {
+            const fcSetId = `guest-fc-${crypto.randomUUID()}`;
+            const setNum = pdfSet.flashcardSets.length + 1;
+            addGuestFlashcardSet(pdfSetId, { id: fcSetId, name: `Satz ${setNum}`, cards: fcData.cards });
             setCards(fcData.cards);
-            setSelected({ pdfSetId, type: "flashcards", setId: fcSet.id });
+            setSelected({ pdfSetId, type: "flashcards", setId: fcSetId });
+          }
+        } else {
+          setProgressPercent(40);
+          const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt } });
+          if (error) throw error;
+          if (mcData?.questions) {
+            const mcSetId = `guest-mc-${crypto.randomUUID()}`;
+            const setNum = pdfSet.mcQuestionSets.length + 1;
+            addGuestMcSet(pdfSetId, { id: mcSetId, name: `Satz ${setNum}`, questions: mcData.questions });
+            setMcQuestions(mcData.questions);
+            setSelected({ pdfSetId, type: "mc", setId: mcSetId });
           }
         }
       } else {
-        setProgressPercent(40);
-        const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt } });
-        if (error) throw error;
-        if (mcData?.questions) {
-          const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
-          if (mcSet) {
-            const rows = mcData.questions.map((q: McQuestion) => ({
-              pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
-              question: q.question, options: q.options, correct_indices: q.correct_indices,
-            }));
-            await supabase.from("mc_questions").insert(rows);
-            setMcQuestions(mcData.questions);
-            setSelected({ pdfSetId, type: "mc", setId: mcSet.id });
+        const { data: pdfSet } = await supabase
+          .from("pdf_sets")
+          .select("extracted_text")
+          .eq("id", pdfSetId)
+          .single();
+        if (!pdfSet?.extracted_text) throw new Error("Kein Text gefunden");
+
+        const text = pdfSet.extracted_text;
+        const table = type === "flashcards" ? "flashcard_sets" : "mc_question_sets";
+        const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("pdf_set_id", pdfSetId);
+        const setNum = (count || 0) + 1;
+
+        if (type === "flashcards") {
+          setProgressPercent(40);
+          const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt } });
+          if (error) throw error;
+          if (fcData?.cards) {
+            const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
+            if (fcSet) {
+              const rows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
+              await supabase.from("flashcards").insert(rows);
+              setCards(fcData.cards);
+              setSelected({ pdfSetId, type: "flashcards", setId: fcSet.id });
+            }
+          }
+        } else {
+          setProgressPercent(40);
+          const { data: mcData, error } = await supabase.functions.invoke("generate-mc-questions", { body: { text, customPrompt } });
+          if (error) throw error;
+          if (mcData?.questions) {
+            const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
+            if (mcSet) {
+              const rows = mcData.questions.map((q: McQuestion) => ({
+                pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
+                question: q.question, options: q.options, correct_indices: q.correct_indices,
+              }));
+              await supabase.from("mc_questions").insert(rows);
+              setMcQuestions(mcData.questions);
+              setSelected({ pdfSetId, type: "mc", setId: mcSet.id });
+            }
           }
         }
       }
@@ -240,29 +326,45 @@ const Index = () => {
     setProgressPercent(0);
   };
 
+  const handleSetComplete = () => {
+    if (isGuest) {
+      setShowAuthPrompt(true);
+    }
+  };
+
   const hasContent = cards || mcQuestions;
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
+      {isGuest && <GuestBanner />}
       <header className="h-20 flex items-center border-b border-border px-6 gap-4 shrink-0 z-50 bg-background">
-          <img
-            src={trick17Logo}
-            alt="Trick17 Logo"
-            className="w-14 h-14 cursor-pointer hover:opacity-80 transition-opacity"
-            onClick={() => navigate("/")}
-          />
-          <span className="font-display font-semibold text-foreground text-lg cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
-        </header>
+        <img
+          src={trick17Logo}
+          alt="Trick17 Logo"
+          className="w-14 h-14 cursor-pointer hover:opacity-80 transition-opacity"
+          onClick={() => navigate("/")}
+        />
+        <span className="font-display font-semibold text-foreground text-lg cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
+        {isGuest && (
+          <div className="ml-auto">
+            <Button size="sm" onClick={() => setShowAuthPrompt(true)}>
+              Konto erstellen
+            </Button>
+          </div>
+        )}
+      </header>
 
       <SidebarProvider>
         <div className="flex-1 flex w-full overflow-hidden">
-          <PdfSetSidebar
-            selected={selected}
-            onSelect={loadSubSet}
-            onNewUpload={handleReset}
-            onRegenerate={showRegenDialog}
-            refreshTrigger={refreshTrigger}
-          />
+          {!isGuest && (
+            <PdfSetSidebar
+              selected={selected}
+              onSelect={loadSubSet}
+              onNewUpload={handleReset}
+              onRegenerate={showRegenDialog}
+              refreshTrigger={refreshTrigger}
+            />
+          )}
 
           <main className="flex-1 flex items-start justify-center px-4 py-8 overflow-y-auto">
             {hasContent ? (
@@ -273,6 +375,7 @@ const Index = () => {
                   onIndexChange={setCurrentCardIndex}
                   onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "flashcards") : undefined}
                   isRegenerating={isProcessing}
+                  onSetComplete={handleSetComplete}
                 />
               ) : selected?.type === "mc" && mcQuestions ? (
                 <McQuiz
@@ -281,6 +384,7 @@ const Index = () => {
                   onIndexChange={setCurrentMcIndex}
                   onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "mc") : undefined}
                   isRegenerating={isProcessing}
+                  onSetComplete={handleSetComplete}
                 />
               ) : (
                 <div className="text-center text-muted-foreground">
@@ -349,6 +453,14 @@ const Index = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Auth prompt for guests */}
+      <AuthPromptDialog
+        open={showAuthPrompt}
+        onOpenChange={setShowAuthPrompt}
+        title="Konto erstellen"
+        description="Erstelle ein kostenloses Konto, um deine Karteikarten und MC-Fragen dauerhaft zu speichern und jederzeit wieder darauf zugreifen zu können."
+      />
     </div>
   );
 };

@@ -16,14 +16,20 @@ interface FlashcardDeckProps {
   onIndexChange?: (index: number) => void;
   onRegenerate?: () => void;
   isRegenerating?: boolean;
+  onSetComplete?: () => void;
 }
 
-export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isRegenerating }: FlashcardDeckProps) {
+export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isRegenerating, onSetComplete }: FlashcardDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [hasReachedEnd, setHasReachedEnd] = useState(false);
 
   const updateIndex = (newIndex: number) => {
     setCurrentIndex(newIndex);
     onIndexChange?.(newIndex);
+    if (newIndex === cards.length - 1 && !hasReachedEnd) {
+      setHasReachedEnd(true);
+      onSetComplete?.();
+    }
   };
 
   const goNext = () => updateIndex(Math.min(currentIndex + 1, cards.length - 1));

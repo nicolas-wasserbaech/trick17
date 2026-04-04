@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { FileText, Brain, MessageCircle, Layers, Zap, Shield, Eye, SlidersHorizontal, Sparkles } from "lucide-react";
+import { FileText, Brain, MessageCircle, Layers, Zap, Shield, Eye, SlidersHorizontal, Sparkles, ArrowRight, Upload, BookOpen } from "lucide-react";
 import trick17Logo from "@/assets/trick17-logo.png";
 
 const features = [
@@ -72,7 +72,7 @@ export default function Landing() {
             <Link to="/auth">
               <Button variant="ghost" size="sm">Anmelden</Button>
             </Link>
-            <Link to="/auth?signup=true">
+            <Link to="/app">
               <Button size="sm">Kostenlos starten</Button>
             </Link>
           </div>
@@ -114,9 +114,11 @@ export default function Landing() {
             transition={{ delay: 0.45, duration: 0.5 }}
             className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
           >
-            <Link to="/auth?signup=true">
-              <Button size="lg" className="text-base px-8">
-                Kostenlos starten
+            <Link to="/app">
+              <Button size="lg" className="text-base px-8 gap-2">
+                <Upload className="w-5 h-5" />
+                Jetzt PDF hochladen
+                <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
             <a href="#features">
@@ -125,6 +127,46 @@ export default function Landing() {
               </Button>
             </a>
           </motion.div>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6, duration: 0.5 }}
+            className="mt-4 text-sm text-muted-foreground"
+          >
+            Kein Konto nötig – starte sofort und erstelle deine ersten Lernkarten.
+          </motion.p>
+        </div>
+      </section>
+
+      {/* How it works – simplified */}
+      <section className="bg-card border-y border-border">
+        <div className="max-w-4xl mx-auto px-6 py-20">
+          <h2 className="text-3xl sm:text-4xl font-display font-bold text-foreground text-center mb-16">
+            In 3 Schritten zum Lernerfolg
+          </h2>
+          <div className="grid sm:grid-cols-3 gap-10">
+            {[
+              { step: "1", icon: Upload, title: "PDF hochladen", desc: "Lade deine Vorlesungsfolien hoch – ganz ohne Anmeldung. Wähle Folien ab und gib der KI eigene Anweisungen." },
+              { step: "2", icon: Sparkles, title: "KI generiert", desc: "Die KI erstellt Karteikarten und MC-Fragen. In der Folien-Übersicht kannst du jede Folie mit KI-Chat durchgehen." },
+              { step: "3", icon: BookOpen, title: "Lernen & Testen", desc: "Lerne mit Karten, löse Quizfragen und stelle dem KI-Chat jederzeit Fragen zum aktuellen Inhalt." },
+            ].map((item, i) => (
+              <motion.div
+                key={item.step}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="text-center"
+              >
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+                  <item.icon className="w-7 h-7" />
+                </div>
+                <h3 className="font-display font-semibold text-foreground text-lg">{item.title}</h3>
+                <p className="mt-2 text-muted-foreground text-sm">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -176,38 +218,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="bg-card border-y border-border">
-        <div className="max-w-4xl mx-auto px-6 py-20">
-          <h2 className="text-3xl sm:text-4xl font-display font-bold text-foreground text-center mb-16">
-            So funktioniert's
-          </h2>
-          <div className="grid sm:grid-cols-3 gap-10">
-            {[
-              { step: "1", title: "PDF hochladen", desc: "Wähle deine Vorlesungsfolien aus und lade sie hoch. Wähle einzelne Folien ab und gib der KI eigene Anweisungen." },
-              { step: "2", title: "Generieren & Durchblättern", desc: "Die KI erstellt Karteikarten und MC-Fragen. In der Folien-Übersicht kannst du jede Folie mit KI-Chat durchgehen." },
-              { step: "3", title: "Lernen & Fragen", desc: "Lerne mit Karten, löse Quizfragen und stelle dem KI-Chat jederzeit Fragen zum aktuellen Inhalt." },
-            ].map((item, i) => (
-              <motion.div
-                key={item.step}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="text-center"
-              >
-                <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground font-display font-bold text-xl flex items-center justify-center mx-auto mb-4">
-                  {item.step}
-                </div>
-                <h3 className="font-display font-semibold text-foreground text-lg">{item.title}</h3>
-                <p className="mt-2 text-muted-foreground text-sm">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="max-w-4xl mx-auto px-6 py-24 text-center">
         <motion.div
@@ -220,13 +230,21 @@ export default function Landing() {
             Bereit, smarter zu lernen?
           </h2>
           <p className="mt-4 text-muted-foreground text-lg max-w-md mx-auto">
-            Erstelle jetzt dein kostenloses Konto und starte mit deinen ersten Lernkarten.
+            Lade jetzt dein erstes PDF hoch – kostenlos und ohne Registrierung.
           </p>
-          <Link to="/auth?signup=true">
-            <Button size="lg" className="mt-8 text-base px-10">
-              Jetzt registrieren
+          <Link to="/app">
+            <Button size="lg" className="mt-8 text-base px-10 gap-2">
+              <Upload className="w-5 h-5" />
+              Jetzt starten
             </Button>
           </Link>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Oder{" "}
+            <Link to="/auth?signup=true" className="text-primary hover:underline font-medium">
+              erstelle ein Konto
+            </Link>
+            {" "}um deine Lernkarten dauerhaft zu speichern.
+          </p>
         </motion.div>
       </section>
 

@@ -4,6 +4,7 @@ import { PdfUpload, GenerateOptions } from "@/components/PdfUpload";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
+import { GuestSidebar } from "@/components/GuestSidebar";
 import { AiChat } from "@/components/AiChat";
 import { GuestBanner } from "@/components/GuestBanner";
 import { AuthPromptDialog } from "@/components/AuthPromptDialog";

@@ -31,8 +31,34 @@ export function GuestSidebar({ selected, onSelect, onNewUpload, onRegenerate }: 
 
   if (guestData.length === 0) return null;
 
+  const [width, setWidth] = useState(288);
+  const isResizing = useRef(false);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizing.current = true;
+    const startX = e.clientX;
+    const startWidth = width;
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isResizing.current) return;
+      const newWidth = Math.max(200, Math.min(480, startWidth + (e.clientX - startX)));
+      setWidth(newWidth);
+    };
+
+    const onMouseUp = () => {
+      isResizing.current = false;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }, [width]);
+
   return (
-    <div className="w-64 shrink-0 border-r border-border bg-sidebar flex flex-col h-full">
+    <div className="shrink-0 border-r border-border bg-sidebar flex h-full relative" style={{ width }}>
+      <div className="flex flex-col flex-1 min-w-0">
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-1">
           {guestData.map((pdfSet) => (

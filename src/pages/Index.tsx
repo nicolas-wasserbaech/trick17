@@ -118,7 +118,10 @@ const Index = () => {
 
         addGuestPdfSet(newPdfSet);
         setProgressPercent(100);
-        setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: "" });
+        const defaultSetId = defaultType === "flashcards"
+          ? (newPdfSet.flashcardSets[0]?.id ?? "")
+          : (newPdfSet.mcQuestionSets[0]?.id ?? "");
+        setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: defaultSetId });
       } else {
         // Authenticated mode: use Supabase DB
         const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;

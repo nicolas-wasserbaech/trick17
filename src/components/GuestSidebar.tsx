@@ -24,6 +24,12 @@ export function GuestSidebar({ selected, onSelect, onNewUpload, onRegenerate }: 
   const { guestData } = useGuest();
   const [expandedPdf, setExpandedPdf] = useState<string | null>(guestData.length > 0 ? guestData[0].id : null);
 
+  useEffect(() => {
+    if (guestData.length > 0) {
+      setExpandedPdf(guestData[guestData.length - 1].id);
+    }
+  }, [guestData.length]);
+
   if (guestData.length === 0) return null;
 
   return (

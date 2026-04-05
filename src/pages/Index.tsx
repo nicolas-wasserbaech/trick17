@@ -357,7 +357,14 @@ const Index = () => {
 
       <SidebarProvider>
         <div className="flex-1 flex w-full overflow-hidden">
-          {!isGuest && (
+          {isGuest ? (
+            <GuestSidebar
+              selected={selected}
+              onSelect={loadSubSet}
+              onNewUpload={handleReset}
+              onRegenerate={showRegenDialog}
+            />
+          ) : (
             <PdfSetSidebar
               selected={selected}
               onSelect={loadSubSet}

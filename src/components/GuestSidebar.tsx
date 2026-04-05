@@ -21,7 +21,7 @@ interface GuestSidebarProps {
 
 export function GuestSidebar({ selected, onSelect, onNewUpload, onRegenerate }: GuestSidebarProps) {
   const { guestData } = useGuest();
-  const [expandedPdf, setExpandedPdf] = useState<string | null>(null);
+  const [expandedPdf, setExpandedPdf] = useState<string | null>(guestData.length > 0 ? guestData[0].id : null);
 
   if (guestData.length === 0) return null;
 

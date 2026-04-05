@@ -27,12 +27,6 @@ export function GuestSidebar({ selected, onSelect, onNewUpload, onRegenerate }: 
 
   return (
     <div className="w-64 shrink-0 border-r border-border bg-sidebar flex flex-col h-full">
-      <div className="p-3 border-b border-border">
-        <Button variant="outline" size="sm" className="w-full gap-2" onClick={onNewUpload}>
-          <Plus className="w-4 h-4" />
-          Neue PDF hochladen
-        </Button>
-      </div>
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-1">
           {guestData.map((pdfSet) => (

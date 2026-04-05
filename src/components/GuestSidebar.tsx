@@ -1,4 +1,5 @@
 import { Layers, ListChecks, FileText, ChevronRight, Plus } from "lucide-react";
+import { useEffect } from "react";
 import { useGuest, GuestPdfSet } from "@/contexts/GuestContext";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
@@ -21,7 +22,13 @@ interface GuestSidebarProps {
 
 export function GuestSidebar({ selected, onSelect, onNewUpload, onRegenerate }: GuestSidebarProps) {
   const { guestData } = useGuest();
-  const [expandedPdf, setExpandedPdf] = useState<string | null>(null);
+  const [expandedPdf, setExpandedPdf] = useState<string | null>(guestData.length > 0 ? guestData[0].id : null);
+
+  useEffect(() => {
+    if (guestData.length > 0) {
+      setExpandedPdf(guestData[guestData.length - 1].id);
+    }
+  }, [guestData.length]);
 
   if (guestData.length === 0) return null;
 

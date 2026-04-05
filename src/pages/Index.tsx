@@ -4,6 +4,7 @@ import { PdfUpload, GenerateOptions } from "@/components/PdfUpload";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
+import { GuestSidebar } from "@/components/GuestSidebar";
 import { AiChat } from "@/components/AiChat";
 import { GuestBanner } from "@/components/GuestBanner";
 import { AuthPromptDialog } from "@/components/AuthPromptDialog";
@@ -117,7 +118,10 @@ const Index = () => {
 
         addGuestPdfSet(newPdfSet);
         setProgressPercent(100);
-        setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: "" });
+        const defaultSetId = defaultType === "flashcards"
+          ? (newPdfSet.flashcardSets[0]?.id ?? "")
+          : (newPdfSet.mcQuestionSets[0]?.id ?? "");
+        setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: defaultSetId });
       } else {
         // Authenticated mode: use Supabase DB
         const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;
@@ -356,7 +360,14 @@ const Index = () => {
 
       <SidebarProvider>
         <div className="flex-1 flex w-full overflow-hidden">
-          {!isGuest && (
+          {isGuest ? (
+            <GuestSidebar
+              selected={selected}
+              onSelect={loadSubSet}
+              onNewUpload={handleReset}
+              onRegenerate={showRegenDialog}
+            />
+          ) : (
             <PdfSetSidebar
               selected={selected}
               onSelect={loadSubSet}

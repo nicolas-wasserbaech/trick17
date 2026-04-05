@@ -156,11 +156,11 @@ function GuestPdfItem({
             </div>
           )}
 
-          <div className="flex gap-1 px-1 pt-1">
+          <div className="flex flex-col gap-1 px-1 pt-1">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-xs flex-1 gap-1 min-w-0"
+              className="h-7 text-xs gap-1 min-w-0 justify-start"
               onClick={() => onRegenerate(pdfSet.id, "flashcards")}
             >
               <Layers className="w-3 h-3 shrink-0" />
@@ -169,7 +169,7 @@ function GuestPdfItem({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-xs flex-1 gap-1 min-w-0"
+              className="h-7 text-xs gap-1 min-w-0 justify-start"
               onClick={() => onRegenerate(pdfSet.id, "mc")}
             >
               <ListChecks className="w-3 h-3 shrink-0" />

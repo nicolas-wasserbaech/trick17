@@ -1,11 +1,10 @@
-import { Layers, ListChecks, FileText, ChevronRight, Plus } from "lucide-react";
-import { useEffect } from "react";
+import { Layers, ListChecks, FileText, ChevronRight, GripVertical } from "lucide-react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useGuest, GuestPdfSet } from "@/contexts/GuestContext";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
-import { useState } from "react";
 
 export interface SelectedContent {
   pdfSetId: string;

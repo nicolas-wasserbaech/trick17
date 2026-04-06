@@ -87,6 +87,11 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
           <ChevronRight className="w-5 h-5" />
         </Button>
       </div>
+
+      <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1.5 mt-1">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+        <span>KI-generierte Inhalte können fehlerhaft sein. Bitte überprüfe die Antworten selbst. Fehler gefunden? Nutze den KI-Chat, um darauf hinzuweisen.</span>
+      </p>
     </motion.div>
   );
 }

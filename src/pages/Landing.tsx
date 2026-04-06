@@ -89,7 +89,7 @@ export default function Landing() {
             transition={{ duration: 0.5 }}
             className="mb-6"
           >
-            <img src={trick17Logo} alt="Trick17" className="w-20 h-20 mx-auto" />
+            <img src={trick17Logo} alt="Trick17" className="w-28 h-28 mx-auto" />
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}

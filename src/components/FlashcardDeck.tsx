@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Flashcard } from "./Flashcard";
 import { Button } from "./ui/button";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import { Progress } from "./ui/progress";
 

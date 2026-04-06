@@ -97,8 +97,9 @@ export default function Landing() {
             transition={{ delay: 0.15, duration: 0.5 }}
             className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-foreground leading-tight"
           >
-            Deine Vorlesungsfolien.{" "}
-            <span className="text-primary">Dein Lernassistent.</span>
+            Deine Vorlesungsfolien.
+            <br />
+            <span className="text-primary mt-1 inline-block">Dein Lernassistent.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}

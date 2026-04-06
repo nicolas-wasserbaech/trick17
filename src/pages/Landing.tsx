@@ -159,8 +159,11 @@ export default function Landing() {
                 variants={fadeUp}
                 className="text-center"
               >
-                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4 relative">
                   <item.icon className="w-7 h-7" />
+                  <span className="absolute -top-2 -left-2 w-7 h-7 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center shadow-sm">
+                    {item.step}
+                  </span>
                 </div>
                 <h3 className="font-display font-semibold text-foreground text-lg">{item.title}</h3>
                 <p className="mt-2 text-muted-foreground text-sm">{item.desc}</p>

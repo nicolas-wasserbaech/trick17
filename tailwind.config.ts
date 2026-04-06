@@ -14,6 +14,7 @@ export default {
     },
     extend: {
       fontFamily: {
+        sans: ["Lexend", "system-ui", "sans-serif"],
         display: ["Lexend", "system-ui", "sans-serif"],
         body: ["Lexend", "system-ui", "sans-serif"],
       },

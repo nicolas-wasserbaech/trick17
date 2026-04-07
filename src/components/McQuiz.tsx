@@ -230,6 +230,9 @@ export function McQuiz({ questions, onReset, onIndexChange, onRegenerate, isRege
             />
           ))}
         </div>
+        <p className="text-xs text-muted-foreground text-center mt-1">
+          KI-generierte Inhalte können fehlerhaft sein. Bitte überprüfe die Antworten selbst. Fehler gefunden? Nutze den KI-Chat, um darauf hinzuweisen.
+        </p>
       </motion.div>
 
       {/* Confirm dialog for incomplete quiz */}

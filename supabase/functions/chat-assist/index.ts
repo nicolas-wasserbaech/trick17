@@ -25,7 +25,24 @@ WICHTIGE REGELN:
 - Antworte IMMER kurz und präzise (2-4 Sätze). Nur auf explizite Nachfrage ausführlicher erklären.
 - Strukturiere Antworten klar: Nutze Aufzählungen, fette Begriffe und Absätze.
 - Mathematische Formeln IMMER in LaTeX schreiben: Inline mit $...$ und Block mit $$...$$.
-- Beziehe dich auf den Kontext der aktuellen Frage/Karteikarte wenn relevant.`;
+- Beziehe dich auf den Kontext der aktuellen Frage/Karteikarte wenn relevant.
+
+FEHLERKORREKTUR:
+Wenn der Nutzer auf einen Fehler in der aktuellen Karteikarte oder MC-Frage hinweist:
+1. Bestätige den Fehler und erkläre kurz die Korrektur.
+2. Füge AM ENDE deiner Antwort einen speziellen Korrekturblock ein.
+
+Für Karteikarten-Korrekturen:
+|||CORRECTION|||{"type":"flashcard","question":"korrigierte Frage","answer":"korrigierte Antwort"}|||END|||
+
+Für MC-Fragen-Korrekturen:
+|||CORRECTION|||{"type":"mc","question":"korrigierte Frage","options":["Option A","Option B","Option C","Option D"],"correct_indices":[0,2]}|||END|||
+
+WICHTIG für Korrekturen:
+- Gib IMMER die vollständige korrigierte Frage UND Antwort/Optionen an, nicht nur den geänderten Teil.
+- Ändere NUR das, was der Nutzer als fehlerhaft identifiziert hat.
+- Der Korrekturblock muss valides JSON enthalten.
+- Füge den Korrekturblock NUR ein, wenn der Nutzer tatsächlich einen konkreten Fehler meldet, NICHT bei allgemeinen Fragen.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Flashcard } from "./Flashcard";
 import { Button } from "./ui/button";
-import { ChevronLeft, ChevronRight, RefreshCw, AlertTriangle } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { Progress } from "./ui/progress";
 
@@ -88,9 +88,8 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1.5 mt-1">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-        <span>KI-generierte Inhalte können fehlerhaft sein. Bitte überprüfe die Antworten selbst. Fehler gefunden? Nutze den KI-Chat, um darauf hinzuweisen.</span>
+      <p className="text-xs text-muted-foreground text-center mt-1">
+        KI-generierte Inhalte können fehlerhaft sein. Bitte überprüfe die Antworten selbst. Fehler gefunden? Nutze den KI-Chat, um darauf hinzuweisen.
       </p>
     </motion.div>
   );

@@ -5,7 +5,7 @@ import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
 import { GuestSidebar } from "@/components/GuestSidebar";
-import { AiChat } from "@/components/AiChat";
+import { AiChat, CorrectionData } from "@/components/AiChat";
 import { GuestBanner } from "@/components/GuestBanner";
 import { AuthPromptDialog } from "@/components/AuthPromptDialog";
 import { SlideData } from "@/lib/pdf-parser";
@@ -330,6 +330,85 @@ const Index = () => {
     setProgressPercent(0);
   };
 
+  const handleCorrection = async (correction: CorrectionData) => {
+    if (correction.type === "flashcard" && cards && selected?.type === "flashcards") {
+      const updatedCards = cards.map((c, i) =>
+        i === currentCardIndex ? { question: correction.question, answer: correction.answer } : c
+      );
+      setCards(updatedCards);
+
+      // Persist to DB for authenticated users
+      if (!isGuest && selected.setId) {
+        const { data: existingCards } = await supabase
+          .from("flashcards")
+          .select("id")
+          .eq("flashcard_set_id", selected.setId);
+        if (existingCards && existingCards[currentCardIndex]) {
+          await supabase.from("flashcards").update({
+            question: correction.question,
+            answer: correction.answer,
+          }).eq("id", existingCards[currentCardIndex].id);
+        }
+      }
+
+      // Update guest data
+      if (isGuest) {
+        const pdfSet = guestData.find((p) => p.id === selected.pdfSetId);
+        if (pdfSet) {
+          const fcSet = pdfSet.flashcardSets.find((s) => s.id === selected.setId);
+          if (fcSet) {
+            fcSet.cards[currentCardIndex] = { question: correction.question, answer: correction.answer };
+          }
+        }
+      }
+
+      toast({ title: "Korrigiert", description: "Die Karteikarte wurde automatisch korrigiert." });
+    }
+
+    if (correction.type === "mc" && mcQuestions && selected?.type === "mc") {
+      const updatedQuestions = mcQuestions.map((q, i) =>
+        i === currentMcIndex ? {
+          question: correction.question,
+          options: correction.options,
+          correct_indices: correction.correct_indices,
+        } : q
+      );
+      setMcQuestions(updatedQuestions);
+
+      // Persist to DB for authenticated users
+      if (!isGuest && selected.setId) {
+        const { data: existingQs } = await supabase
+          .from("mc_questions")
+          .select("id")
+          .eq("mc_question_set_id", selected.setId);
+        if (existingQs && existingQs[currentMcIndex]) {
+          await supabase.from("mc_questions").update({
+            question: correction.question,
+            options: correction.options,
+            correct_indices: correction.correct_indices,
+          }).eq("id", existingQs[currentMcIndex].id);
+        }
+      }
+
+      // Update guest data
+      if (isGuest) {
+        const pdfSet = guestData.find((p) => p.id === selected.pdfSetId);
+        if (pdfSet) {
+          const mcSet = pdfSet.mcQuestionSets.find((s) => s.id === selected.setId);
+          if (mcSet) {
+            mcSet.questions[currentMcIndex] = {
+              question: correction.question,
+              options: correction.options,
+              correct_indices: correction.correct_indices,
+            };
+          }
+        }
+      }
+
+      toast({ title: "Korrigiert", description: "Die MC-Frage wurde automatisch korrigiert." });
+    }
+  };
+
   const handleSetComplete = () => {
     if (isGuest) {
       setShowAuthPrompt(true);
@@ -426,7 +505,7 @@ const Index = () => {
           </main>
         </div>
 
-        <AiChat context={chatContext} hintTrigger={chatHintKey} />
+        <AiChat context={chatContext} hintTrigger={chatHintKey} onCorrection={handleCorrection} />
       </SidebarProvider>
 
       {/* Regenerate prompt dialog */}

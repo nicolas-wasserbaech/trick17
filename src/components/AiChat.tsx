@@ -15,14 +15,45 @@ interface ChatMessage {
   content: string;
 }
 
+export interface FlashcardCorrection {
+  type: "flashcard";
+  question: string;
+  answer: string;
+}
+
+export interface McCorrection {
+  type: "mc";
+  question: string;
+  options: string[];
+  correct_indices: number[];
+}
+
+export type CorrectionData = FlashcardCorrection | McCorrection;
+
 interface AiChatProps {
   context?: string;
   hintTrigger?: number;
+  onCorrection?: (correction: CorrectionData) => void;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;
 
-export function AiChat({ context, hintTrigger }: AiChatProps) {
+function parseCorrection(text: string): { cleanText: string; correction: CorrectionData | null } {
+  const match = text.match(/\|\|\|CORRECTION\|\|\|([\s\S]*?)\|\|\|END\|\|\|/);
+  if (!match) return { cleanText: text, correction: null };
+  try {
+    const correction = JSON.parse(match[1].trim()) as CorrectionData;
+    if (correction.type === "flashcard" && correction.question && correction.answer) {
+      return { cleanText: text.replace(match[0], "").trim(), correction };
+    }
+    if (correction.type === "mc" && correction.question && correction.options && correction.correct_indices) {
+      return { cleanText: text.replace(match[0], "").trim(), correction };
+    }
+  } catch { /* ignore parse errors */ }
+  return { cleanText: text, correction: null };
+}
+
+export function AiChat({ context, hintTrigger, onCorrection }: AiChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -30,8 +61,8 @@ export function AiChat({ context, hintTrigger }: AiChatProps) {
   const [hintVisible, setHintVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const correctionAppliedRef = useRef(false);
 
-  // Show hint tooltip when showHint changes to true
   useEffect(() => {
     if (hintTrigger && hintTrigger > 0 && !open) {
       setHintVisible(true);
@@ -59,6 +90,7 @@ export function AiChat({ context, hintTrigger }: AiChatProps) {
     setMessages(newMessages);
     setInput("");
     setLoading(true);
+    correctionAppliedRef.current = false;
 
     let assistantSoFar = "";
 
@@ -103,12 +135,13 @@ export function AiChat({ context, hintTrigger }: AiChatProps) {
             const content = parsed.choices?.[0]?.delta?.content;
             if (content) {
               assistantSoFar += content;
+              const { cleanText } = parseCorrection(assistantSoFar);
               setMessages((prev) => {
                 const last = prev[prev.length - 1];
                 if (last?.role === "assistant") {
-                  return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantSoFar } : m);
+                  return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: cleanText } : m);
                 }
-                return [...prev, { role: "assistant", content: assistantSoFar }];
+                return [...prev, { role: "assistant", content: cleanText }];
               });
             }
           } catch {
@@ -116,6 +149,13 @@ export function AiChat({ context, hintTrigger }: AiChatProps) {
             break;
           }
         }
+      }
+
+      // After streaming is done, check for correction
+      const { correction } = parseCorrection(assistantSoFar);
+      if (correction && onCorrection && !correctionAppliedRef.current) {
+        correctionAppliedRef.current = true;
+        onCorrection(correction);
       }
     } catch (e) {
       console.error(e);

@@ -494,13 +494,6 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={(e) => { e.stopPropagation(); openMoveDialog(set.id, e); }}
-                    className="text-muted-foreground hover:text-foreground transition-colors p-0.5"
-                    title="In Ordner verschieben"
-                  >
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                  <button
                     onClick={(e) => { e.stopPropagation(); handleDeletePdf(set.id, e); }}
                     className="text-muted-foreground hover:text-destructive transition-colors p-0.5"
                     title="In Papierkorb verschieben"

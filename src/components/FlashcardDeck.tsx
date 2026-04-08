@@ -88,9 +88,6 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground text-center mt-1">
-        KI-generierte Inhalte können fehlerhaft sein. Bitte überprüfe die Antworten selbst. Fehler gefunden? Nutze den KI-Chat, um darauf hinzuweisen.
-      </p>
     </motion.div>
   );
 }

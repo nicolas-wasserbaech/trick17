@@ -136,9 +136,14 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
         >
           <div className="flex items-center gap-3">
             <FileText className="w-8 h-8 text-primary shrink-0" />
-            <div className="min-w-0">
-              <p className="font-display font-semibold text-foreground truncate">{selectedFile.name}</p>
-              <button onClick={handleReset} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <div className="min-w-0 flex-1">
+              <Input
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Name des Foliensatzes"
+                className="font-display font-semibold text-foreground"
+              />
+              <button onClick={handleReset} className="text-xs text-muted-foreground hover:text-foreground transition-colors mt-1">
                 Andere Datei wählen
               </button>
             </div>

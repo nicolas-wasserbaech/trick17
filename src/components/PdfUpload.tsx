@@ -31,6 +31,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
   const [generateFlashcards, setGenerateFlashcards] = useState(true);
   const [generateMc, setGenerateMc] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
+  const [customName, setCustomName] = useState("");
   const [slides, setSlides] = useState<SlideData[]>([]);
   const [excludedSlides, setExcludedSlides] = useState<Set<number>>(new Set());
   const [thumbnails, setThumbnails] = useState<Record<number, string>>({});

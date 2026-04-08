@@ -82,6 +82,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
         mcQuestions: generateMc,
         customPrompt: customPrompt.trim(),
         excludedSlides: Array.from(excludedSlides),
+        customName: customName.trim() || selectedFile.name.replace(/\.pdf$/i, ""),
       },
       slides
     );

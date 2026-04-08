@@ -1,4 +1,5 @@
 import { useCallback, useState, useRef } from "react";
+import { Input } from "./ui/input";
 import { Upload, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import * as pdfjsLib from "pdfjs-dist";

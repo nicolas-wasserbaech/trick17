@@ -1,4 +1,5 @@
 import { useCallback, useState, useRef } from "react";
+import { Input } from "./ui/input";
 import { Upload, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import * as pdfjsLib from "pdfjs-dist";
@@ -15,6 +16,7 @@ export interface GenerateOptions {
   mcQuestions: boolean;
   customPrompt: string;
   excludedSlides: number[];
+  customName: string;
 }
 
 interface PdfUploadProps {
@@ -30,6 +32,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
   const [generateFlashcards, setGenerateFlashcards] = useState(true);
   const [generateMc, setGenerateMc] = useState(true);
   const [customPrompt, setCustomPrompt] = useState("");
+  const [customName, setCustomName] = useState("");
   const [slides, setSlides] = useState<SlideData[]>([]);
   const [excludedSlides, setExcludedSlides] = useState<Set<number>>(new Set());
   const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
@@ -39,6 +42,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
   const handleFile = useCallback(async (file: File) => {
     if (file.type !== "application/pdf") return;
     setSelectedFile(file);
+    setCustomName(file.name.replace(/\.pdf$/i, ""));
     setIsExtracting(true);
     try {
       const extracted = await extractSlidesFromPDF(file);
@@ -79,6 +83,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
         mcQuestions: generateMc,
         customPrompt: customPrompt.trim(),
         excludedSlides: Array.from(excludedSlides),
+        customName: customName.trim() || selectedFile.name.replace(/\.pdf$/i, ""),
       },
       slides
     );
@@ -90,6 +95,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
     setExcludedSlides(new Set());
     setThumbnails({});
     setCustomPrompt("");
+    setCustomName("");
     setShowSlides(false);
   };
 
@@ -130,9 +136,14 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
         >
           <div className="flex items-center gap-3">
             <FileText className="w-8 h-8 text-primary shrink-0" />
-            <div className="min-w-0">
-              <p className="font-display font-semibold text-foreground truncate">{selectedFile.name}</p>
-              <button onClick={handleReset} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <div className="min-w-0 flex-1">
+              <Input
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Name des Foliensatzes"
+                className="font-display font-semibold text-foreground"
+              />
+              <button onClick={handleReset} className="text-xs text-muted-foreground hover:text-foreground transition-colors mt-1">
                 Andere Datei wählen
               </button>
             </div>

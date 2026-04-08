@@ -75,7 +75,7 @@ const Index = () => {
       setProgressPercent(10);
       setProgressLabel("PDF wird gespeichert…");
 
-      const name = file.name.replace(/\.pdf$/i, "");
+      const name = options.customName || file.name.replace(/\.pdf$/i, "");
       const fullText = slides.map(s => s.fullContent).join("\n\n");
 
       if (isGuest) {

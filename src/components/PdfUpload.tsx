@@ -41,6 +41,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
   const handleFile = useCallback(async (file: File) => {
     if (file.type !== "application/pdf") return;
     setSelectedFile(file);
+    setCustomName(file.name.replace(/\.pdf$/i, ""));
     setIsExtracting(true);
     try {
       const extracted = await extractSlidesFromPDF(file);

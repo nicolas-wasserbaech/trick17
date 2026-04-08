@@ -15,6 +15,7 @@ export interface GenerateOptions {
   mcQuestions: boolean;
   customPrompt: string;
   excludedSlides: number[];
+  customName: string;
 }
 
 interface PdfUploadProps {

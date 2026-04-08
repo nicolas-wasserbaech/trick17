@@ -94,6 +94,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
     setExcludedSlides(new Set());
     setThumbnails({});
     setCustomPrompt("");
+    setCustomName("");
     setShowSlides(false);
   };
 

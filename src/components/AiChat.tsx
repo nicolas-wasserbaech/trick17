@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Loader2 } from "lucide-react";
+import { MessageCircle, ChevronRight, ChevronLeft, Send, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -34,6 +34,7 @@ interface AiChatProps {
   context?: string;
   hintTrigger?: number;
   onCorrection?: (correction: CorrectionData) => void;
+  autoOpen?: boolean;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;
@@ -53,7 +54,7 @@ function parseCorrection(text: string): { cleanText: string; correction: Correct
   return { cleanText: text, correction: null };
 }
 
-export function AiChat({ context, hintTrigger, onCorrection }: AiChatProps) {
+export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }: AiChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -62,6 +63,15 @@ export function AiChat({ context, hintTrigger, onCorrection }: AiChatProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const correctionAppliedRef = useRef(false);
+  const autoOpenedRef = useRef(false);
+
+  // Auto-open chat on mount if requested and screen is wide enough
+  useEffect(() => {
+    if (autoOpen && !autoOpenedRef.current && typeof window !== "undefined" && window.innerWidth >= 1024) {
+      autoOpenedRef.current = true;
+      setOpen(true);
+    }
+  }, [autoOpen]);
 
   useEffect(() => {
     if (hintTrigger && hintTrigger > 0 && !open) {

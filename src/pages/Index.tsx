@@ -505,7 +505,7 @@ const Index = () => {
           </main>
         </div>
 
-        <AiChat context={chatContext} hintTrigger={chatHintKey} onCorrection={handleCorrection} />
+        <AiChat context={chatContext} hintTrigger={chatHintKey} onCorrection={handleCorrection} autoOpen={!!hasContent} />
       </SidebarProvider>
 
       {/* Regenerate prompt dialog */}

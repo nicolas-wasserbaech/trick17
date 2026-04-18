@@ -65,7 +65,7 @@ export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }:
   const correctionAppliedRef = useRef(false);
   const autoOpenedRef = useRef(false);
 
-  // Auto-open chat on mount if requested and screen is wide enough
+  // Auto-open chat when autoOpen becomes true (once) if screen is wide enough
   useEffect(() => {
     if (autoOpen && !autoOpenedRef.current && typeof window !== "undefined" && window.innerWidth >= 1024) {
       autoOpenedRef.current = true;

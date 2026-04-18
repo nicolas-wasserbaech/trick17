@@ -34,7 +34,6 @@ interface AiChatProps {
   context?: string;
   hintTrigger?: number;
   onCorrection?: (correction: CorrectionData) => void;
-  autoOpen?: boolean;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assist`;
@@ -54,7 +53,7 @@ function parseCorrection(text: string): { cleanText: string; correction: Correct
   return { cleanText: text, correction: null };
 }
 
-export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }: AiChatProps) {
+export function AiChat({ context, hintTrigger, onCorrection }: AiChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -63,23 +62,14 @@ export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }:
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const correctionAppliedRef = useRef(false);
-  const autoOpenedRef = useRef(false);
-
-  // Auto-open chat when autoOpen becomes true (once) if screen is wide enough
-  useEffect(() => {
-    if (autoOpen && !autoOpenedRef.current && typeof window !== "undefined" && window.innerWidth >= 1024) {
-      autoOpenedRef.current = true;
-      setOpen(true);
-    }
-  }, [autoOpen]);
 
   useEffect(() => {
     if (hintTrigger && hintTrigger > 0 && !open) {
       setHintVisible(true);
-      const timer = setTimeout(() => setHintVisible(false), 3000);
+      const timer = setTimeout(() => setHintVisible(false), 2000);
       return () => clearTimeout(timer);
     }
-  }, [hintTrigger]);
+  }, [hintTrigger, open]);
 
   useEffect(() => {
     if (scrollRef.current) {

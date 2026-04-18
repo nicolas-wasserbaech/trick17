@@ -176,20 +176,48 @@ export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }:
   };
 
   return (
-    <>
-      <AnimatePresence>
+    <div className="fixed top-1/2 right-0 -translate-y-1/2 z-50 flex items-center pointer-events-none">
+      {/* Collapse/Expand toggle tab */}
+      <div className="pointer-events-auto flex items-center">
+        <AnimatePresence>
+          {hintVisible && !open && (
+            <motion.div
+              initial={{ opacity: 0, x: 10, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 10, scale: 0.9 }}
+              className="bg-card border border-border rounded-xl px-4 py-2 shadow-lg mr-2"
+            >
+              <span className="text-base font-display font-semibold text-foreground whitespace-nowrap">KI-Chat</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <button
+          onClick={() => { setOpen(!open); setHintVisible(false); }}
+          aria-label={open ? "KI-Chat einklappen" : "KI-Chat öffnen"}
+          className={cn(
+            "h-16 w-7 flex items-center justify-center bg-primary text-primary-foreground shadow-lg hover:opacity-90 transition-opacity",
+            "rounded-l-lg"
+          )}
+        >
+          {open ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Chat panel */}
+      <AnimatePresence initial={false}>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-20 right-4 z-50 w-80 sm:w-96 h-[28rem] bg-card border border-border rounded-lg shadow-xl flex flex-col"
+            initial={{ opacity: 0, x: 40, width: 0 }}
+            animate={{ opacity: 1, x: 0, width: "min(24rem, 90vw)" }}
+            exit={{ opacity: 0, x: 40, width: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="pointer-events-auto h-[min(36rem,80vh)] bg-card border border-border border-r-0 rounded-l-lg shadow-xl flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <span className="font-display font-semibold text-sm text-card-foreground">KI-Lernassistent</span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOpen(false)}>
-                <X className="w-4 h-4" />
-              </Button>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+              <span className="font-display font-semibold text-sm text-card-foreground flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-primary" />
+                KI-Lernassistent
+              </span>
             </div>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
@@ -227,7 +255,7 @@ export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }:
 
             <form
               onSubmit={(e) => { e.preventDefault(); sendMessage(); }}
-              className="flex items-center gap-2 px-3 py-3 border-t border-border"
+              className="flex items-center gap-2 px-3 py-3 border-t border-border shrink-0"
             >
               <Input
                 ref={inputRef}
@@ -244,28 +272,6 @@ export function AiChat({ context, hintTrigger, onCorrection, autoOpen = false }:
           </motion.div>
         )}
       </AnimatePresence>
-
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2">
-        <AnimatePresence>
-          {hintVisible && !open && (
-            <motion.div
-              initial={{ opacity: 0, x: 10, scale: 0.9 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 10, scale: 0.9 }}
-              className="bg-card border border-border rounded-xl px-4 py-2 shadow-lg"
-            >
-              <span className="text-base font-display font-semibold text-foreground whitespace-nowrap">KI-Chat</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <Button
-          onClick={() => { setOpen(!open); setHintVisible(false); }}
-          size="icon"
-          className="h-12 w-12 rounded-full shadow-lg"
-        >
-          {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-        </Button>
-      </div>
-    </>
+    </div>
   );
 }

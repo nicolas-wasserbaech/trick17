@@ -420,7 +420,7 @@ const Index = () => {
   return (
     <div className="h-screen flex flex-col overflow-hidden">
       {isGuest && <GuestBanner />}
-      <header className="h-20 flex items-center border-b border-border px-6 gap-4 shrink-0 z-50 bg-background">
+      <header className="sticky top-0 h-20 flex items-center border-b border-border px-6 gap-4 shrink-0 z-50 bg-background">
         <img
           src={trick17Logo}
           alt="Trick17 Logo"

@@ -9,7 +9,8 @@ import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import { ScrollArea } from "./ui/scroll-area";
-import { extractSlidesFromPDF, SlideData, PdfExtractionProgress } from "@/lib/pdf-parser";
+import { SlideData } from "@/lib/pdf-parser";
+import { extractDocumentSections, getFileKind, stripExtension, unitLabel, ACCEPTED_EXTENSIONS, SupportedKind } from "@/lib/doc-parser";
 
 export interface GenerateOptions {
   flashcards: boolean;
@@ -38,18 +39,30 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
   const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
   const [isExtracting, setIsExtracting] = useState(false);
   const [showSlides, setShowSlides] = useState(false);
+  const [kind, setKind] = useState<SupportedKind>("pdf");
+  const [unsupported, setUnsupported] = useState(false);
+  const label = unitLabel(kind);
 
   const handleFile = useCallback(async (file: File) => {
-    if (file.type !== "application/pdf") return;
+    const fileKind = getFileKind(file);
+    if (!fileKind) {
+      setUnsupported(true);
+      return;
+    }
+    setUnsupported(false);
+    setKind(fileKind);
     setSelectedFile(file);
-    setCustomName(file.name.replace(/\.pdf$/i, ""));
+    setCustomName(stripExtension(file.name));
     setIsExtracting(true);
+    setThumbnails({});
     try {
-      const extracted = await extractSlidesFromPDF(file);
+      const { slides: extracted } = await extractDocumentSections(file);
       setSlides(extracted);
       setExcludedSlides(new Set());
 
-      // Generate thumbnails
+      if (fileKind !== "pdf") return;
+
+      // Generate thumbnails (PDF only)
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       const thumbs: Record<number, string> = {};
@@ -67,7 +80,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
       }
       setThumbnails(thumbs);
     } catch (e) {
-      console.error("Slide extraction error:", e);
+      console.error("Document extraction error:", e);
     } finally {
       setIsExtracting(false);
     }
@@ -83,7 +96,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
         mcQuestions: generateMc,
         customPrompt: customPrompt.trim(),
         excludedSlides: Array.from(excludedSlides),
-        customName: customName.trim() || selectedFile.name.replace(/\.pdf$/i, ""),
+        customName: customName.trim() || stripExtension(selectedFile.name),
       },
       slides
     );
@@ -97,6 +110,8 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
     setCustomPrompt("");
     setCustomName("");
     setShowSlides(false);
+    setKind("pdf");
+    setUnsupported(false);
   };
 
   const toggleSlide = (slideNumber: number) => {
@@ -140,7 +155,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
               <Input
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Name des Foliensatzes"
+                placeholder="Name des Materials"
                 className="font-display font-semibold text-foreground"
               />
               <button onClick={handleReset} className="text-xs text-muted-foreground hover:text-foreground transition-colors mt-1">
@@ -169,7 +184,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
                 className="flex items-center gap-2 text-sm font-display font-medium text-foreground hover:text-primary transition-colors w-full"
               >
                 {showSlides ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                Folien auswählen ({slides.length - excludedSlides.size} / {slides.length} aktiv)
+                {label}n auswählen ({slides.length - excludedSlides.size} / {slides.length} aktiv)
               </button>
               {showSlides && (
                 <ScrollArea className="h-64 border border-border rounded-md p-2">
@@ -189,12 +204,12 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
                         {thumbnails[slide.slideNumber] && (
                           <img
                             src={thumbnails[slide.slideNumber]}
-                            alt={`Folie ${slide.slideNumber}`}
+                            alt={`${label} ${slide.slideNumber}`}
                             className="w-16 h-auto rounded border border-border shrink-0 object-contain bg-white"
                           />
                         )}
                         <div className="min-w-0 flex-1">
-                          <span className="text-xs font-medium text-foreground">Folie {slide.slideNumber}</span>
+                          <span className="text-xs font-medium text-foreground">{label} {slide.slideNumber}</span>
                           <p className="text-xs text-muted-foreground line-clamp-2">
                             {slide.text.slice(0, 100) || (slide.hasImages ? `[${slide.imageCount} Grafik(en)]` : "Kein Text")}
                           </p>
@@ -208,7 +223,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
           )}
 
           {isExtracting && (
-            <p className="text-xs text-muted-foreground animate-pulse">Folien werden geladen…</p>
+            <p className="text-xs text-muted-foreground animate-pulse">Inhalte werden geladen…</p>
           )}
 
           {/* Custom prompt */}
@@ -231,7 +246,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
             disabled={(!generateFlashcards && !generateMc) || (slides.length > 0 && excludedSlides.size === slides.length)}
             className="w-full"
           >
-            {slides.length > 0 && excludedSlides.size === slides.length ? "Keine Folien ausgewählt" : "Erstellen"}
+            {slides.length > 0 && excludedSlides.size === slides.length ? `Keine ${label}n ausgewählt` : "Erstellen"}
           </Button>
         </motion.div>
       ) : (
@@ -249,7 +264,7 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
         >
           <input
             type="file"
-            accept=".pdf"
+            accept={ACCEPTED_EXTENSIONS.join(",")}
             className="absolute inset-0 opacity-0 cursor-pointer"
             onChange={(e) => { const file = e.target.files?.[0]; if (file) handleFile(file); }}
             disabled={isProcessing}
@@ -267,8 +282,13 @@ export function PdfUpload({ onFileSelected, isProcessing, progressPercent, progr
               <motion.div key="upload" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="flex flex-col items-center gap-3">
                 <Upload className="w-10 h-10 text-muted-foreground" />
                 <div className="text-center">
-                  <p className="font-display font-semibold text-foreground">PDF hochladen</p>
-                  <p className="text-sm text-muted-foreground mt-1">Vorlesungsfolien als PDF hierher ziehen oder klicken</p>
+                  <p className="font-display font-semibold text-foreground">Datei hochladen</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    PDF, Word (.docx), Markdown (.md), Jupyter Notebook (.ipynb) oder Textdatei hierher ziehen oder klicken
+                  </p>
+                  {unsupported && (
+                    <p className="text-sm text-destructive mt-2">Dieses Dateiformat wird nicht unterstützt.</p>
+                  )}
                 </div>
               </motion.div>
             )}

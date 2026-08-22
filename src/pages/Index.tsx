@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { PdfUpload, GenerateOptions } from "@/components/PdfUpload";
+import { stripExtension } from "@/lib/doc-parser";
 import { FlashcardDeck, Card } from "@/components/FlashcardDeck";
 import { McQuiz, McQuestion } from "@/components/McQuiz";
 import { PdfSetSidebar, SelectedContent } from "@/components/PdfSetSidebar";
@@ -60,7 +61,7 @@ const Index = () => {
   const handleFile = async (file: File, options: GenerateOptions, slides: SlideData[]) => {
     setIsProcessing(true);
     setProgressPercent(0);
-    setProgressLabel("PDF wird verarbeitet…");
+    setProgressLabel("Datei wird verarbeitet…");
 
     try {
       const activeSlides = slides.filter(s => !options.excludedSlides.includes(s.slideNumber));
@@ -73,9 +74,9 @@ const Index = () => {
       }
 
       setProgressPercent(10);
-      setProgressLabel("PDF wird gespeichert…");
+      setProgressLabel("Datei wird gespeichert…");
 
-      const name = options.customName || file.name.replace(/\.pdf$/i, "");
+      const name = options.customName || stripExtension(file.name);
       const fullText = slides.map(s => s.fullContent).join("\n\n");
 
       if (isGuest) {
@@ -124,13 +125,18 @@ const Index = () => {
         setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: defaultSetId });
       } else {
         // Authenticated mode: use Supabase DB
+        const isPdf = file.name.toLowerCase().endsWith(".pdf");
         const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;
-        const { error: uploadError } = await supabase.storage.from("pdfs").upload(filePath, file);
-        if (uploadError) console.error("PDF upload error:", uploadError);
+        let uploadError: unknown = null;
+        if (isPdf) {
+          const { error } = await supabase.storage.from("pdfs").upload(filePath, file);
+          uploadError = error;
+          if (error) console.error("PDF upload error:", error);
+        }
 
         const { data: pdfSet, error: insertError } = await supabase
           .from("pdf_sets")
-          .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: uploadError ? null : filePath })
+          .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: !isPdf || uploadError ? null : filePath })
           .select("id")
           .single();
         if (insertError) throw insertError;

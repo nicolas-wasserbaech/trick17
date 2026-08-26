@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight, Loader2, Eye } from "lucide-react";
+import { FileText, Plus, Trash2, LogOut, ChevronRight, Layers, ListChecks, Undo2, Trash, FolderPlus, FolderOpen, Pencil, ArrowRight, Loader2, Eye, Settings } from "lucide-react";
+import { SettingsDialog } from "./SettingsDialog";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import {
@@ -107,6 +108,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
   const [expandedPdf, setExpandedPdf] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [trashOpen, setTrashOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [editingFolder, setEditingFolder] = useState<Folder | null>(null);
   const [folderName, setFolderName] = useState("");
@@ -814,12 +816,17 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
+      <SidebarFooter className="p-3 space-y-1">
+        <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)} className="w-full justify-start text-muted-foreground">
+          <Settings className="w-4 h-4 mr-2" />
+          <span>Einstellungen</span>
+        </Button>
         <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-muted-foreground">
           <LogOut className="w-4 h-4 mr-2" />
           <span>Abmelden</span>
         </Button>
       </SidebarFooter>
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </Sidebar>
 
     {/* Trash Dialog */}

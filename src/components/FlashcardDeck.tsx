@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Flashcard } from "./Flashcard";
 import { Button } from "./ui/button";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
@@ -88,6 +88,8 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
         answer={cards[currentIndex].answer}
         index={currentIndex}
         total={cards.length}
+        flipped={flipped}
+        onFlip={() => setFlipped(!flipped)}
       />
 
       <div className="flex justify-center gap-3">

@@ -21,10 +21,12 @@ interface FlashcardDeckProps {
 
 export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isRegenerating, onSetComplete }: FlashcardDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
   const [hasReachedEnd, setHasReachedEnd] = useState(false);
 
   const updateIndex = (newIndex: number) => {
     setCurrentIndex(newIndex);
+    setFlipped(false);
     onIndexChange?.(newIndex);
     if (newIndex === cards.length - 1 && !hasReachedEnd) {
       setHasReachedEnd(true);
@@ -34,6 +36,25 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
 
   const goNext = () => updateIndex(Math.min(currentIndex + 1, cards.length - 1));
   const goPrev = () => updateIndex(Math.max(currentIndex - 1, 0));
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (flipped) goNext();
+        else setFlipped(true);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (flipped) setFlipped(false);
+        else goPrev();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
 
   const progress = ((currentIndex + 1) / cards.length) * 100;
 

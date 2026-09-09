@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -10,11 +9,11 @@ interface FlashcardProps {
   answer: string;
   index: number;
   total: number;
+  flipped: boolean;
+  onFlip: () => void;
 }
 
-export function Flashcard({ question, answer, index, total }: FlashcardProps) {
-  const [flipped, setFlipped] = useState(false);
-
+export function Flashcard({ question, answer, index, total, flipped, onFlip }: FlashcardProps) {
   return (
     <div className="w-full max-w-xl mx-auto perspective-1000">
       <p className="text-sm text-muted-foreground text-center mb-3 font-display">
@@ -22,7 +21,7 @@ export function Flashcard({ question, answer, index, total }: FlashcardProps) {
       </p>
       <motion.div
         className="relative w-full min-h-[280px] cursor-pointer"
-        onClick={() => setFlipped(!flipped)}
+        onClick={onFlip}
         style={{ transformStyle: "preserve-3d" }}
         animate={{ rotateY: flipped ? 180 : 0 }}
         transition={{ duration: 0.5, type: "spring", stiffness: 200, damping: 25 }}

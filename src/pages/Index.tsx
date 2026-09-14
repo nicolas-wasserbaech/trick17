@@ -433,7 +433,7 @@ const Index = () => {
           className="w-14 h-14 cursor-pointer hover:opacity-80 transition-opacity"
           onClick={() => navigate("/")}
         />
-        <span className="font-display font-semibold text-foreground text-lg cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17 – Study Card Creator</span>
+        <span className="font-display font-semibold text-foreground text-lg cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/")}>Trick17</span>
         {isGuest && (
           <div className="ml-auto">
             <Button size="sm" onClick={() => setShowAuthPrompt(true)}>

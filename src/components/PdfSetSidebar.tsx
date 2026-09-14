@@ -484,7 +484,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                   <SidebarMenuButton className="flex-1 min-w-0">
                     <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
                     <FileText className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{set.name.length > 30 ? set.name.slice(0, 30) + "…" : set.name}</span>
+                    <span className="truncate min-w-0">{set.name.length > 30 ? set.name.slice(0, 30) + "…" : set.name}</span>
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <div className="flex items-center gap-0.5 shrink-0 pr-2">
@@ -720,7 +720,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
                               <SidebarMenuButton className={cn("flex-1", colorCls.text)}>
                                 <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isExpanded && "rotate-90")} />
                                 <FolderOpen className="w-4 h-4 shrink-0" />
-                                <span className="truncate flex-1 font-medium">{folder.name}</span>
+                                <span className="truncate flex-1 min-w-0 font-medium">{folder.name}</span>
                                 <span className="text-xs opacity-60 shrink-0">{folderSets.length}</span>
                               </SidebarMenuButton>
                             </CollapsibleTrigger>

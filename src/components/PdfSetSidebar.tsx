@@ -659,7 +659,7 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
 
     <Sidebar collapsible="icon">
 
-      <SidebarContent className="overflow-y-auto">
+      <SidebarContent className="flex flex-col overflow-hidden">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -690,9 +690,9 @@ export function PdfSetSidebar({ selected, onSelect, onNewUpload, onRegenerate, r
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
+        <SidebarGroup className="flex-1 flex flex-col min-h-0 overflow-hidden">
           <SidebarGroupLabel>Foliensätze</SidebarGroupLabel>
-          <SidebarGroupContent>
+          <SidebarGroupContent className="flex-1 flex flex-col min-h-0 overflow-hidden">
             <ScrollArea className="flex-1">
               <SidebarMenu>
                 {/* Folders */}

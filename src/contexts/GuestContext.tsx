@@ -17,6 +17,7 @@ interface GuestContextType {
   addGuestFlashcardSet: (pdfSetId: string, fcSet: { id: string; name: string; cards: Card[] }) => void;
   addGuestMcSet: (pdfSetId: string, mcSet: { id: string; name: string; questions: McQuestion[] }) => void;
   clearGuestData: () => void;
+  updateGuestCards: (pdfSetId: string, setId: string, cards: Card[]) => void;
   showAuthPrompt: boolean;
   setShowAuthPrompt: (v: boolean) => void;
 }
@@ -28,6 +29,7 @@ const GuestContext = createContext<GuestContextType>({
   addGuestFlashcardSet: () => {},
   addGuestMcSet: () => {},
   clearGuestData: () => {},
+  updateGuestCards: () => {},
   showAuthPrompt: false,
   setShowAuthPrompt: () => {},
 });
@@ -59,6 +61,12 @@ export function GuestProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearGuestData = useCallback(() => setGuestData([]), []);
+  const updateGuestCards = useCallback((pdfSetId: string, setId: string, cards: Card[]) => {
+    setGuestData(prev => prev.map(pdf => pdf.id === pdfSetId ? {
+      ...pdf,
+      flashcardSets: pdf.flashcardSets.map(set => set.id === setId ? { ...set, cards } : set),
+    } : pdf));
+  }, []);
 
   return (
     <GuestContext.Provider
@@ -69,6 +77,7 @@ export function GuestProvider({ children }: { children: ReactNode }) {
         addGuestFlashcardSet,
         addGuestMcSet,
         clearGuestData,
+        updateGuestCards,
         showAuthPrompt,
         setShowAuthPrompt,
       }}

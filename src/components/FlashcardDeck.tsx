@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Flashcard } from "./Flashcard";
 import { Button } from "./ui/button";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { Progress } from "./ui/progress";
 
 export interface Card {
+  id?: string;
+  bookmarked?: boolean;
   question: string;
   answer: string;
 }
@@ -17,30 +19,61 @@ interface FlashcardDeckProps {
   onRegenerate?: () => void;
   isRegenerating?: boolean;
   onSetComplete?: () => void;
+  onToggleBookmark?: (index: number) => void;
+  isBookmarkSaving?: boolean;
 }
 
-export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isRegenerating, onSetComplete }: FlashcardDeckProps) {
+export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isRegenerating, onSetComplete, onToggleBookmark, isBookmarkSaving }: FlashcardDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [hasReachedEnd, setHasReachedEnd] = useState(false);
+  const [bookmarksOnly, setBookmarksOnly] = useState(false);
+  const visibleIndices = cards.flatMap((card, index) => !bookmarksOnly || card.bookmarked ? [index] : []);
+  const position = Math.max(0, visibleIndices.indexOf(currentIndex));
+  const activeIndex = visibleIndices[position];
+  const activeCard = activeIndex === undefined ? undefined : cards[activeIndex];
+  const bookmarkCount = cards.filter(card => card.bookmarked).length;
+
+  useEffect(() => {
+    if (activeIndex !== undefined) {
+      if (activeIndex !== currentIndex) {
+        setCurrentIndex(activeIndex);
+        setFlipped(false);
+      }
+      onIndexChange?.(activeIndex);
+    }
+  }, [activeIndex, currentIndex, onIndexChange]);
+
+  const changeView = (onlyBookmarks: boolean) => {
+    setBookmarksOnly(onlyBookmarks);
+    setCurrentIndex(0);
+    setFlipped(false);
+  };
 
   const updateIndex = (newIndex: number) => {
     setCurrentIndex(newIndex);
     setFlipped(false);
     onIndexChange?.(newIndex);
-    if (newIndex === cards.length - 1 && !hasReachedEnd) {
+    if (!bookmarksOnly && newIndex === cards.length - 1 && !hasReachedEnd) {
       setHasReachedEnd(true);
       onSetComplete?.();
     }
   };
 
-  const goNext = () => updateIndex(Math.min(currentIndex + 1, cards.length - 1));
-  const goPrev = () => updateIndex(Math.max(currentIndex - 1, 0));
+  const goNext = () => {
+    const next = visibleIndices[position + 1];
+    if (next !== undefined) updateIndex(next);
+  };
+  const goPrev = () => {
+    const previous = visibleIndices[position - 1];
+    if (previous !== undefined) updateIndex(previous);
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (!activeCard) return;
 
       if (e.key === "ArrowRight") {
         e.preventDefault();
@@ -56,7 +89,7 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
 
-  const progress = ((currentIndex + 1) / cards.length) * 100;
+  const progress = visibleIndices.length ? ((position + 1) / visibleIndices.length) * 100 : 0;
 
   return (
     <motion.div
@@ -64,7 +97,7 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
       animate={{ opacity: 1, y: 0 }}
       className="w-full max-w-xl mx-auto flex flex-col gap-6"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="font-display font-semibold text-foreground">
           {cards.length} Karteikarten
         </h2>
@@ -80,14 +113,38 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
         </Button>
       </div>
 
+      <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Karteikartenansicht">
+        <Button size="sm" variant={bookmarksOnly ? "outline" : "secondary"} aria-pressed={!bookmarksOnly} onClick={() => changeView(false)}>
+          Alle Karten ({cards.length})
+        </Button>
+        <Button size="sm" variant={bookmarksOnly ? "secondary" : "outline"} aria-pressed={bookmarksOnly} onClick={() => changeView(true)}>
+          <Bookmark /> Lesezeichen ({bookmarkCount})
+        </Button>
+        {activeCard && onToggleBookmark && activeIndex !== undefined && (
+          <Button
+            variant={activeCard.bookmarked ? "secondary" : "outline"}
+            size="icon"
+            className="ml-auto shrink-0"
+            aria-label={activeCard.bookmarked ? "Lesezeichen entfernen" : "Lesezeichen setzen"}
+            title={activeCard.bookmarked ? "Lesezeichen entfernen" : "Lesezeichen setzen"}
+            aria-pressed={!!activeCard.bookmarked}
+            disabled={isBookmarkSaving}
+            onClick={() => onToggleBookmark(activeIndex)}
+          >
+            <Bookmark className={activeCard.bookmarked ? "fill-current" : ""} />
+          </Button>
+        )}
+      </div>
+
       <Progress value={progress} className="h-1.5" />
 
+      {activeCard ? <>
       <Flashcard
-        key={currentIndex}
-        question={cards[currentIndex].question}
-        answer={cards[currentIndex].answer}
-        index={currentIndex}
-        total={cards.length}
+        key={activeIndex}
+        question={activeCard.question}
+        answer={activeCard.answer}
+        index={position}
+        total={visibleIndices.length}
         flipped={flipped}
         onFlip={() => setFlipped(!flipped)}
       />
@@ -97,7 +154,8 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
           variant="outline"
           size="icon"
           onClick={goPrev}
-          disabled={currentIndex === 0}
+          disabled={position === 0}
+          aria-label="Vorherige Karte"
         >
           <ChevronLeft className="w-5 h-5" />
         </Button>
@@ -105,11 +163,13 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
           variant="outline"
           size="icon"
           onClick={goNext}
-          disabled={currentIndex === cards.length - 1}
+          disabled={position === visibleIndices.length - 1}
+          aria-label="Nächste Karte"
         >
           <ChevronRight className="w-5 h-5" />
         </Button>
       </div>
+      </> : <p className="py-12 text-center text-muted-foreground">{bookmarksOnly ? "Keine Lesezeichen in diesem Satz." : "Keine Karteikarten in diesem Satz."}</p>}
 
     </motion.div>
   );

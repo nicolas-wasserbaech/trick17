@@ -24,8 +24,8 @@
     --muted: 40 15% 92%;
     --muted-foreground: 30 8% 50%;
 
-    --accent: 160 35% 45%;
-    --accent-foreground: 40 30% 97%;
+    --accent: 180 100% 43.5%;
+    --accent-foreground: 0 0% 0%;
 
     --destructive: 0 72% 55%;
     --destructive-foreground: 40 30% 97%;
@@ -62,8 +62,8 @@
     --secondary-foreground: 40 20% 85%;
     --muted: 30 8% 20%;
     --muted-foreground: 40 10% 60%;
-    --accent: 160 35% 45%;
-    --accent-foreground: 40 30% 97%;
+    --accent: 180 100% 43.5%;
+    --accent-foreground: 0 0% 0%;
     --destructive: 0 62% 30%;
     --destructive-foreground: 40 20% 90%;
     --border: 30 8% 22%;

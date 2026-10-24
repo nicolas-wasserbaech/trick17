@@ -39,9 +39,10 @@ const Index = () => {
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [currentMcIndex, setCurrentMcIndex] = useState(0);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [isBookmarkSaving, setIsBookmarkSaving] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
-  const { addGuestPdfSet, addGuestFlashcardSet, addGuestMcSet, guestData } = useGuest();
+  const { addGuestPdfSet, addGuestFlashcardSet, addGuestMcSet, updateGuestCards, guestData } = useGuest();
   const navigate = useNavigate();
 
   const isGuest = !user;
@@ -125,8 +126,9 @@ const Index = () => {
         setSelected({ pdfSetId: guestPdfSetId, type: defaultType, setId: defaultSetId });
       } else {
         // Authenticated mode: use Supabase DB
+        if (!user) return;
         const isPdf = file.name.toLowerCase().endsWith(".pdf");
-        const filePath = `${user!.id}/${crypto.randomUUID()}.pdf`;
+        const filePath = `${user.id}/${crypto.randomUUID()}.pdf`;
         let uploadError: unknown = null;
         if (isPdf) {
           const { error } = await supabase.storage.from("pdfs").upload(filePath, file);
@@ -136,13 +138,14 @@ const Index = () => {
 
         const { data: pdfSet, error: insertError } = await supabase
           .from("pdf_sets")
-          .insert({ name, extracted_text: fullText, user_id: user!.id, pdf_file_path: !isPdf || uploadError ? null : filePath })
+          .insert({ name, extracted_text: fullText, user_id: user.id, pdf_file_path: !isPdf || uploadError ? null : filePath })
           .select("id")
           .single();
         if (insertError) throw insertError;
         const pdfSetId = pdfSet.id;
 
         let defaultType: "flashcards" | "mc" = "flashcards";
+        let defaultSetId = "";
 
         if (options.flashcards) {
           setProgressPercent(35);
@@ -150,12 +153,15 @@ const Index = () => {
           const { data: fcData, error: fcError } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt: options.customPrompt } });
           if (fcError) throw fcError;
           if (fcData?.cards && Array.isArray(fcData.cards)) {
-            const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+            const { data: fcSet, error: fcSetError } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
+            if (fcSetError) throw fcSetError;
             if (fcSet) {
               const fcRows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
-              await supabase.from("flashcards").insert(fcRows);
+              const { data: savedCards, error: saveError } = await supabase.from("flashcards").insert(fcRows).select("id, question, answer");
+              if (saveError) throw saveError;
+              setCards(savedCards);
+              defaultSetId = fcSet.id;
             }
-            setCards(fcData.cards);
             defaultType = "flashcards";
           }
         }
@@ -168,6 +174,7 @@ const Index = () => {
           if (mcData?.questions && Array.isArray(mcData.questions)) {
             const { data: mcSet } = await supabase.from("mc_question_sets").insert({ pdf_set_id: pdfSetId, name: "Satz 1" }).select("id").single();
             if (mcSet) {
+              if (!options.flashcards) defaultSetId = mcSet.id;
               const mcRows = mcData.questions.map((q: McQuestion) => ({
                 pdf_set_id: pdfSetId, mc_question_set_id: mcSet.id,
                 question: q.question, options: q.options, correct_indices: q.correct_indices,
@@ -180,7 +187,8 @@ const Index = () => {
         }
 
         setProgressPercent(100);
-        setSelected({ pdfSetId, type: defaultType, setId: "" });
+        setSelected({ pdfSetId, type: defaultType, setId: defaultSetId });
+        setCurrentCardIndex(0);
         setRefreshTrigger((t) => t + 1);
       }
     } catch (e: any) {
@@ -212,11 +220,20 @@ const Index = () => {
       }
     } else {
       if (sel.type === "flashcards") {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("flashcards")
-          .select("question, answer")
+          .select("id, question, answer")
           .eq("flashcard_set_id", sel.setId);
-        if (data && data.length > 0) setCards(data);
+        if (error) {
+          toast({ title: "Fehler", description: "Karteikarten konnten nicht geladen werden.", variant: "destructive" });
+          return;
+        }
+        if (data && data.length > 0) {
+          const { data: bookmarks, error: bookmarkError } = await supabase.from("flashcard_bookmarks").select("flashcard_id").in("flashcard_id", data.map(card => card.id));
+          if (bookmarkError) toast({ title: "Fehler", description: "Lesezeichen konnten nicht geladen werden.", variant: "destructive" });
+          const markedIds = new Set(bookmarks?.map(bookmark => bookmark.flashcard_id));
+          setCards(data.map(card => ({ ...card, bookmarked: markedIds.has(card.id) })));
+        }
       } else {
         const { data } = await supabase
           .from("mc_questions")
@@ -291,11 +308,14 @@ const Index = () => {
           const { data: fcData, error } = await supabase.functions.invoke("generate-flashcards", { body: { text, customPrompt } });
           if (error) throw error;
           if (fcData?.cards) {
-            const { data: fcSet } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
+            const { data: fcSet, error: fcSetError } = await supabase.from("flashcard_sets").insert({ pdf_set_id: pdfSetId, name: `Satz ${setNum}` }).select("id").single();
+            if (fcSetError) throw fcSetError;
             if (fcSet) {
               const rows = fcData.cards.map((c: Card) => ({ pdf_set_id: pdfSetId, flashcard_set_id: fcSet.id, question: c.question, answer: c.answer }));
-              await supabase.from("flashcards").insert(rows);
-              setCards(fcData.cards);
+              const { data: savedCards, error: saveError } = await supabase.from("flashcards").insert(rows).select("id, question, answer");
+              if (saveError) throw saveError;
+              setCards(savedCards);
+              setCurrentCardIndex(0);
               setSelected({ pdfSetId, type: "flashcards", setId: fcSet.id });
             }
           }
@@ -339,7 +359,7 @@ const Index = () => {
   const handleCorrection = async (correction: CorrectionData) => {
     if (correction.type === "flashcard" && cards && selected?.type === "flashcards") {
       const updatedCards = cards.map((c, i) =>
-        i === currentCardIndex ? { question: correction.question, answer: correction.answer } : c
+        i === currentCardIndex ? { ...c, question: correction.question, answer: correction.answer } : c
       );
       setCards(updatedCards);
 
@@ -359,13 +379,7 @@ const Index = () => {
 
       // Update guest data
       if (isGuest) {
-        const pdfSet = guestData.find((p) => p.id === selected.pdfSetId);
-        if (pdfSet) {
-          const fcSet = pdfSet.flashcardSets.find((s) => s.id === selected.setId);
-          if (fcSet) {
-            fcSet.cards[currentCardIndex] = { question: correction.question, answer: correction.answer };
-          }
-        }
+        updateGuestCards(selected.pdfSetId, selected.setId, updatedCards);
       }
 
       toast({ title: "Korrigiert", description: "Die Karteikarte wurde automatisch korrigiert." });
@@ -421,6 +435,30 @@ const Index = () => {
     }
   };
 
+  const handleToggleBookmark = async (index: number) => {
+    const card = cards?.[index];
+    if (!card || !cards || !selected || isBookmarkSaving) return;
+    const bookmarked = !card.bookmarked;
+    const targetSetId = selected.setId;
+    setIsBookmarkSaving(true);
+    try {
+      if (user) {
+        if (!card.id) throw new Error("Karteikarte bitte erneut öffnen.");
+        const { error } = bookmarked
+          ? await supabase.from("flashcard_bookmarks").insert({ flashcard_id: card.id, user_id: user.id })
+          : await supabase.from("flashcard_bookmarks").delete().eq("flashcard_id", card.id).eq("user_id", user.id);
+        if (error) throw error;
+      }
+      const updatedCards = cards.map((item, i) => i === index ? { ...item, bookmarked } : item);
+      if (isGuest) updateGuestCards(selected.pdfSetId, targetSetId, updatedCards);
+      setCards(current => current === cards ? updatedCards : current);
+    } catch {
+      toast({ title: "Fehler", description: "Lesezeichen konnte nicht gespeichert werden. Bitte erneut versuchen.", variant: "destructive" });
+    } finally {
+      setIsBookmarkSaving(false);
+    }
+  };
+
   const hasContent = cards || mcQuestions;
 
   return (
@@ -466,12 +504,15 @@ const Index = () => {
             {hasContent ? (
               selected?.type === "flashcards" && cards ? (
                 <FlashcardDeck
+                  key={selected.setId}
                   cards={cards}
                   onReset={handleReset}
                   onIndexChange={setCurrentCardIndex}
                   onRegenerate={selected?.pdfSetId ? () => showRegenDialog(selected.pdfSetId, "flashcards") : undefined}
                   isRegenerating={isProcessing}
                   onSetComplete={handleSetComplete}
+                  onToggleBookmark={handleToggleBookmark}
+                  isBookmarkSaving={isBookmarkSaving}
                 />
               ) : selected?.type === "mc" && mcQuestions ? (
                 <McQuiz

@@ -114,17 +114,17 @@ export function FlashcardDeck({ cards, onReset, onIndexChange, onRegenerate, isR
       </div>
 
       <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Karteikartenansicht">
-        <Button size="sm" variant={bookmarksOnly ? "outline" : "secondary"} aria-pressed={!bookmarksOnly} onClick={() => changeView(false)}>
+        <Button size="sm" variant={bookmarksOnly ? "outline" : "secondary"} aria-pressed={!bookmarksOnly} onClick={() => changeView(false)} className="hover:bg-primary/90">
           Alle Karten ({cards.length})
         </Button>
-        <Button size="sm" variant={bookmarksOnly ? "secondary" : "outline"} aria-pressed={bookmarksOnly} onClick={() => changeView(true)}>
+        <Button size="sm" variant={bookmarksOnly ? "secondary" : "outline"} aria-pressed={bookmarksOnly} onClick={() => changeView(true)} className="hover:bg-primary/90">
           <Bookmark /> Lesezeichen ({bookmarkCount})
         </Button>
         {activeCard && onToggleBookmark && activeIndex !== undefined && (
           <Button
             variant={activeCard.bookmarked ? "secondary" : "outline"}
             size="icon"
-            className="ml-auto shrink-0"
+            className="ml-auto shrink-0 hover:bg-primary/90"
             aria-label={activeCard.bookmarked ? "Lesezeichen entfernen" : "Lesezeichen setzen"}
             title={activeCard.bookmarked ? "Lesezeichen entfernen" : "Lesezeichen setzen"}
             aria-pressed={!!activeCard.bookmarked}

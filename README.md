@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/assets/trick17-logo.png" alt="Trick17 logo: a playing card showing a 17 and a spade" width="160">
+</p>
+
 # Trick17
 
 A web app that uses an LLM to automatically turn lecture slides into flashcards. Upload your slides, and Trick17 creates a study set for your exam, based on what the slides actually say.
@@ -5,6 +9,16 @@ A web app that uses an LLM to automatically turn lecture slides into flashcards.
 **Live app**: https://trick17.lovable.app
 
 You can try it without an account. The app's interface is in German.
+
+## Screenshots
+
+**Flashcards** generated from a set of lecture slides on measurement technology:
+
+![Trick17 flashcard view: a sidebar with slide sets and folders, and a flashcard showing a question, with buttons for bookmarks and navigation](docs/screenshots/flashcards.png)
+
+**Multiple-choice quiz** from the same slides:
+
+![Trick17 multiple-choice view: a question with four answer options, all marked correct, and a progress indicator for 14 questions](docs/screenshots/mc-quiz.png)
 
 ## Features
 
